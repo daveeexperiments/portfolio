@@ -24,8 +24,9 @@ const EXPERIMENTS = [
   {
     id:"EXP-002", title:"Mushrealm", category:"itch", status:"running", date:"2026-10",
     question:"How much strategy fits in a three-faction tabletop card game?",
-    blurb:"A tabletop card game of Trees, Beasts and Mushrooms. Trailer in the works.",
-    tags:["Tabletop","Card game"], link:""
+    blurb:"Strategic card drafting for three to five players. Unite trees, beasts and mushrooms in a struggling forest, combine their abilities, and fight your neighbours for points. Creatures die as the rounds pass, so each generation has to replace the last.",
+    tags:["Tabletop","Card game","Card drafting"],
+    link:"https://linhbee.itch.io/mushrealm"
   },
   {
     id:"EXP-003", title:"Legends of Orisha: Blood and Water", category:"games", status:"running", date:"2027",
