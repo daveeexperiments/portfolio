@@ -32,5 +32,12 @@ const EXPERIMENTS = [
     question:"What does a Yoruba-myth action-adventure feel like in UE5?",
     blurb:"Dimension11's flagship. Third-person action-adventure rooted in Yoruba mythology, built with ID@Xbox.",
     tags:["Unreal Engine 5","C++","GAS"], link:""
+  },
+  {
+    id:"EXP-004", title:"Reset Protocol", category:"itch", status:"shipped", date:"2026-11",
+    question:"What does social deduction feel like when the controller is a bomb you pass around?",
+    blurb:"Party game for four to eight players, played on a ball-shaped physical bomb. Everyone solves the same puzzle in turn, but one of you is secretly making an extra move. Built with Fardoush Hassan at the REPLAY master's in Lisbon.",
+    tags:["Alt controller","Physical game","Social deduction","Hardware"],
+    link:"https://davee-ola.itch.io/reset-protocol"
   }
 ];
