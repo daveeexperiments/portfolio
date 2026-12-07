@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Just us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+/* Warmer than the lab. Same bones, softer accent. */
+:root{--accent:#C2456B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#FF8FB1}}
+:root[data-theme="dark"]{--accent:#FF8FB1}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
+.topbar .who{display:inline-flex;align-items:center;gap:9px;color:var(--ink);font-weight:600}
+.topbar .who .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.topbar .role{color:var(--muted);font-weight:400;text-transform:uppercase;font-size:11px;letter-spacing:.07em}
+.topbar a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
+.topbar a:hover{color:var(--accent);border-color:var(--accent)}
+
+header.hero{display:grid;gap:12px;padding-block:8px 4px}
+header.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,62px);line-height:.98;
+  letter-spacing:-.03em;margin:0}
+header.hero p{margin:0;color:var(--muted);max-width:52ch;font-size:16.5px}
+
+/* shelves */
+.shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.shelf{display:flex;flex-direction:column;gap:5px;padding:16px;border:1px solid var(--line);border-radius:4px;
+  background:var(--panel);cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:border-color .15s}
+.shelf:hover{border-color:var(--accent)}
+.shelf[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.shelf strong{font-family:var(--display);font-weight:800;font-size:19px}
+.shelf span{color:var(--muted);font-size:13.5px}
+.shelf em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+
+/* composer */
+.composer{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:4px;
+  background:var(--panel);padding:16px}
+.composer input,.composer textarea{font:400 15px var(--body);color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%;resize:vertical}
+.composer textarea{min-height:110px;line-height:1.55}
+.composer .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.composer button{font:600 14px var(--body);background:var(--accent);color:#fff;border:0;border-radius:6px;
+  padding:10px 18px;cursor:pointer}
+.composer button:disabled{opacity:.55;cursor:default}
+.composer .hint{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+/* entries */
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:500 13px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:6px 13px;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.feed{display:flex;flex-direction:column;gap:14px}
+.entry{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:9px}
+.entry .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:11.5px;color:var(--muted);letter-spacing:.05em}
+.entry .meta b{color:var(--accent);font-weight:600;text-transform:uppercase}
+.entry h3{font-family:var(--display);font-weight:800;font-size:20px;margin:0;letter-spacing:-.01em}
+.entry p{margin:0;white-space:pre-wrap;line-height:1.62;font-size:15.5px}
+.entry .acts{display:flex;gap:10px}
+.entry .acts button{font:500 12px var(--mono);background:none;border:0;color:var(--muted);cursor:pointer;padding:0}
+.entry .acts button:hover{color:var(--accent)}
+.entry .edited{font-style:italic}
+
+.empty{border:1.5px dashed var(--line);border-radius:4px;padding:26px 18px;text-align:center;color:var(--muted)}
+.empty strong{display:block;font-family:var(--display);font-size:19px;color:var(--ink);margin-bottom:5px}
+.msg{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:18px}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="who"><span class="dot"></span><span id="whoName">…</span> <span class="role" id="whoRole"></span></span>
+    <span><a href="/">The lab</a> &nbsp; <a href="/love/api/logout">Sign out</a></span>
+  </div>
+
+  <header class="hero">
+    <h1 id="greeting">Just us.</h1>
+    <p>Everything in here is behind the password. Write things down, keep score, come back to it later.</p>
+  </header>
+
+  <div class="shelves" role="tablist">
+    <button class="shelf" role="tab" data-view="diary" aria-selected="true">
+      <em>Open</em><strong>Diaries</strong><span id="diaryCount">Entries you both write and both read.</span>
+    </button>
+    <button class="shelf" role="tab" data-view="games" aria-selected="false">
+      <em>Soon</em><strong>Games</strong><span>Nothing in here yet.</span>
+    </button>
+  </div>
+
+  <!-- DIARIES -->
+  <section id="viewDiary">
+    <div class="composer">
+      <input id="title" type="text" placeholder="Title (optional)" maxlength="200">
+      <textarea id="body" placeholder="What happened?"></textarea>
+      <div class="row">
+        <span class="hint" id="hint">Signed in, so this gets your name on it.</span>
+        <button id="save" type="button">Add entry</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="filters" style="margin:18px 0 14px">
+      <button class="pill" data-author="all" aria-pressed="true">Everything</button>
+    </div>
+
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <!-- GAMES -->
+  <section id="viewGames" class="hidden">
+    <div class="empty">
+      <strong>No games yet</strong>
+      <span>This shelf is wired up and waiting. Tell David what you two want to play and it gets built here.</span>
+    </div>
+  </section>
+
+  <footer>
+    <span>Just us &hearts;</span>
+    <span id="count"></span>
+  </footer>
+
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+let me = { name: "", role: "member" };
+let entries = [];
+let authorFilter = "all";
+let editingId = null;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+function when(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (res.status === 401) { location.href = "/love"; throw new Error("locked"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
+function canTouch(entry) {
+  return me.role === "admin" || entry.author === me.name;
+}
+
+function renderFilters() {
+  const authors = [...new Set(entries.map(e => e.author))];
+  const bar = $(".filters");
+  bar.innerHTML = [["all", "Everything"], ...authors.map(a => [a, a])]
+    .map(([k, label]) =>
+      `<button class="pill" data-author="${esc(k)}" aria-pressed="${k === authorFilter}">${esc(label)}</button>`)
+    .join("");
+}
+
+function renderFeed() {
+  const list = entries.filter(e => authorFilter === "all" || e.author === authorFilter);
+  $("#count").textContent = entries.length
+    ? `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`
+    : "";
+  $("#diaryCount").textContent = entries.length
+    ? `${entries.length} written so far.`
+    : "Entries you both write and both read.";
+
+  if (!list.length) {
+    $("#feed").innerHTML = `<div class="empty"><strong>Nothing here yet</strong>
+      <span>${authorFilter === "all" ? "Write the first one." : "Nothing from " + esc(authorFilter) + " yet."}</span></div>`;
+    return;
+  }
+
+  $("#feed").innerHTML = list.map(e => `
+    <article class="entry">
+      <div class="meta">
+        <span><b>${esc(e.author)}</b> · ${esc(when(e.created_at))}${e.updated_at ? ` · <span class="edited">edited</span>` : ""}</span>
+        ${canTouch(e) ? `<span class="acts">
+          <button data-edit="${e.id}">Edit</button>
+          <button data-del="${e.id}">Delete</button>
+        </span>` : ""}
+      </div>
+      ${e.title ? `<h3>${esc(e.title)}</h3>` : ""}
+      <p>${esc(e.body)}</p>
+    </article>`).join("");
+}
+
+function render() { renderFilters(); renderFeed(); }
+
+async function load() {
+  try {
+    const { entries: rows } = await api("/love/api/entries?kind=diary");
+    entries = rows;
+    render();
+  } catch (err) {
+    $("#msg").textContent = err.message;
+  }
+}
+
+/* composing */
+$("#save").addEventListener("click", async () => {
+  const title = $("#title").value.trim();
+  const body = $("#body").value.trim();
+  if (!body) { $("#msg").textContent = "Write something first."; return; }
+
+  $("#save").disabled = true;
+  $("#msg").textContent = editingId ? "Saving…" : "Adding…";
+  try {
+    const data = editingId
+      ? await api(`/love/api/entries/${editingId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title, body }),
+        })
+      : await api("/love/api/entries", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title, body, kind: "diary" }),
+        });
+    entries = data.entries;
+    $("#title").value = "";
+    $("#body").value = "";
+    editingId = null;
+    $("#save").textContent = "Add entry";
+    $("#hint").textContent = "Signed in, so this gets your name on it.";
+    $("#msg").textContent = "";
+    render();
+  } catch (err) {
+    $("#msg").textContent = err.message;
+  }
+  $("#save").disabled = false;
+});
+
+/* feed actions */
+$("#feed").addEventListener("click", async ev => {
+  const editId = ev.target.dataset?.edit;
+  const delId = ev.target.dataset?.del;
+
+  if (editId) {
+    const entry = entries.find(e => String(e.id) === editId);
+    if (!entry) return;
+    editingId = entry.id;
+    $("#title").value = entry.title || "";
+    $("#body").value = entry.body;
+    $("#save").textContent = "Save changes";
+    $("#hint").textContent = `Editing ${entry.author === me.name ? "your entry" : esc(entry.author) + "'s entry"}.`;
+    $("#body").focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (delId) {
+    const entry = entries.find(e => String(e.id) === delId);
+    if (!entry) return;
+    if (!confirm("Delete this entry? It can't be undone.")) return;
+    try {
+      const data = await api(`/love/api/entries/${delId}`, { method: "DELETE" });
+      entries = data.entries;
+      render();
+    } catch (err) {
+      $("#msg").textContent = err.message;
+    }
+  }
+});
+
+/* filters */
+document.addEventListener("click", ev => {
+  const pill = ev.target.closest(".pill");
+  if (!pill) return;
+  authorFilter = pill.dataset.author;
+  render();
+});
+
+/* shelves */
+$$(".shelf").forEach(tab => tab.addEventListener("click", () => {
+  const view = tab.dataset.view;
+  $$(".shelf").forEach(t => t.setAttribute("aria-selected", String(t === tab)));
+  $("#viewDiary").classList.toggle("hidden", view !== "diary");
+  $("#viewGames").classList.toggle("hidden", view !== "games");
+}));
+
+/* boot */
+(async () => {
+  try {
+    const { user } = await api("/love/api/me");
+    me = user;
+    $("#whoName").textContent = user.name;
+    $("#whoRole").textContent = user.role === "admin" ? "admin" : "";
+    $("#greeting").textContent = `Hi ${user.name}.`;
+  } catch {}
+  load();
+})();
+</script>
+</body>
+</html>

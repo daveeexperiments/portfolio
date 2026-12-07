@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+
+# Local-only secrets for `wrangler dev`. Never commit this.
+.dev.vars
