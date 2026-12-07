@@ -119,6 +119,72 @@ textarea{resize:vertical;min-height:70px}
 .secretbox{font-family:var(--mono);font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
 .secretbox b{color:var(--accent)}
 .hidden{display:none !important}
+
+/* ---- races ---- */
+.racebars{display:flex;flex-direction:column;gap:9px}
+.pbar{display:grid;grid-template-columns:90px 1fr 56px;gap:10px;align-items:center;
+  font-family:var(--mono);font-size:12px;color:var(--muted)}
+.pbar .track{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.pbar .fill{height:100%;width:0;border-radius:999px;transition:width .12s linear}
+.pbar .num{text-align:right;font-variant-numeric:tabular-nums}
+.pbar.you .who{color:var(--ink);font-weight:600}
+
+.arena{display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px 0;min-height:230px;justify-content:center}
+.countdown{font-family:var(--display);font-weight:800;font-size:72px;line-height:1;color:var(--accent)}
+
+.bottlewrap{display:flex;flex-direction:column;align-items:center}
+.neck{width:32px;height:17px;border:3px solid var(--ink);border-bottom:0;
+  border-radius:7px 7px 0 0;background:var(--panel)}
+.bottle{width:116px;height:186px;border:3px solid var(--ink);border-radius:16px 16px 20px 20px;
+  position:relative;overflow:hidden;background:var(--panel);margin-top:-1px}
+.bottle .water{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--accent);transition:height .1s linear}
+.btn.big{font-size:19px;padding:16px 44px}
+
+.pegs{display:flex;gap:10px;align-items:flex-end;justify-content:center;width:100%;max-width:420px}
+.peg{flex:1;height:150px;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;
+  padding-bottom:8px;border-bottom:4px solid var(--ink);position:relative;cursor:pointer;border-radius:3px}
+.peg::before{content:"";position:absolute;bottom:4px;width:5px;height:140px;background:var(--line);border-radius:3px}
+.peg.held{background:rgba(194,69,107,.12)}
+.disc{height:19px;border-radius:999px;background:var(--accent);position:relative;z-index:1;
+  border:1px solid rgba(0,0,0,.25)}
+.mirror{opacity:.55;pointer-events:none;transform:scale(.6);transform-origin:top center;margin-top:-18px}
+.mirror .peg{cursor:default}
+
+.dotgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;max-width:320px}
+.dot{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  font:600 17px var(--mono);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dot.blank{visibility:hidden}
+.dot.done{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot:disabled{cursor:default}
+
+.phrase{font-family:var(--mono);font-size:17px;line-height:1.7;text-align:center;max-width:46ch;margin:0;color:var(--muted)}
+.phrase b{color:var(--ink);font-weight:400;background:rgba(194,69,107,.16);border-radius:3px}
+.phrase i{font-style:normal;background:rgba(220,60,60,.25);border-radius:3px}
+.ghost{font-family:var(--mono);font-size:12px;color:var(--muted);min-height:1.4em;text-align:center}
+#ttype{width:100%;max-width:460px;text-align:center;font-family:var(--mono)}
+
+.times{font-family:var(--mono);font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;align-items:center}
+.times b{color:var(--ink)}
+
+/* ---- truth round ---- */
+.clock{font-family:var(--display);font-weight:800;font-size:46px;line-height:1;text-align:center;
+  font-variant-numeric:tabular-nums;margin-bottom:6px}
+#truthWrite .turn{text-align:center;margin-bottom:18px}
+.clock.low{color:#d4453f}
+.qlist{display:flex;flex-direction:column;gap:16px}
+.qa{display:flex;flex-direction:column;gap:7px}
+.qa label{font-size:15px;line-height:1.4;color:var(--ink)}
+.qa .n{font-family:var(--mono);font-size:11.5px;color:var(--accent);letter-spacing:.06em}
+.qa textarea{font:inherit;font-size:15px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  border-radius:4px;padding:11px 13px;resize:vertical;min-height:62px;width:100%;box-sizing:border-box}
+.qa textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.compare{display:flex;flex-direction:column;gap:20px}
+.cq{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.cq h4{margin:0;font-size:15.5px;font-weight:600;line-height:1.4}
+.cq .ans{display:flex;flex-direction:column;gap:3px}
+.cq .ans span{font-family:var(--mono);font-size:11.5px;color:var(--accent);letter-spacing:.05em}
+.cq .ans p{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap}
+.cq .ans p.empty{color:var(--muted);font-style:italic}
 </style>
 </head>
 <body>
@@ -142,6 +208,8 @@ textarea{resize:vertical;min-height:70px}
     <button class="tile" data-game="ttt"><em>Play</em><strong>X and O</strong><span>Three in a row. The usual.</span></button>
     <button class="tile" data-game="truths"><em>Bluff</em><strong>Two truths and a lie</strong><span>Write three. They find the lie.</span></button>
     <button class="tile" data-game="guess"><em>Hunt</em><strong>Guess the number</strong><span>Ask anything. Guess when you dare.</span></button>
+    <button class="tile" data-game="race"><em>Race</em><strong>First one done</strong><span>Same task, both at once. Fastest wins.</span></button>
+    <button class="tile" data-game="truth"><em>Tell</em><strong>Truth round</strong><span>Five questions, on the clock, then swap.</span></button>
   </main>
 
   <!-- WHEEL -->
@@ -232,6 +300,47 @@ textarea{resize:vertical;min-height:70px}
     <div class="msg" id="gmsg"></div>
   </section>
 
+  <!-- RACES -->
+  <section class="stage hidden" id="stage-race">
+    <div class="bar"><h2>First one done</h2><button class="back" data-back>← Back</button></div>
+    <div class="spinpick" id="racepick"></div>
+    <div class="racebars" id="racebars"></div>
+    <div class="arena" id="arena"></div>
+    <div class="turn" id="rstatus"></div>
+    <div class="row">
+      <button class="btn" id="rready" type="button">Ready</button>
+      <button class="btn ghost" id="ragain" type="button">New race</button>
+    </div>
+    <div class="msg" id="rmsg"></div>
+  </section>
+
+  <!-- TRUTH ROUND -->
+  <section class="stage hidden" id="stage-truth">
+    <div class="bar"><h2>Truth round</h2><button class="back" data-back>← Back</button></div>
+
+    <div id="truthSetup">
+      <div class="turn">Five questions about you. You both answer at the same time, on the clock.
+        Neither of you sees a word until you're both finished.</div>
+      <div class="spinpick" id="truthLimit" style="margin-top:14px"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="trstart" type="button">Start the clock</button></div>
+    </div>
+
+    <div id="truthWrite" class="hidden">
+      <div class="clock" id="trclock">0:00</div>
+      <div class="turn" id="trstatus"></div>
+      <div class="qlist" id="trlist"></div>
+      <div class="row" style="margin-top:4px"><button class="btn" id="trlock" type="button">I'm done</button></div>
+    </div>
+
+    <div id="truthDone" class="hidden">
+      <div class="turn" id="trdone"></div>
+      <div class="compare" id="trcompare"></div>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" id="trreset" type="button">Another round</button></div>
+    </div>
+
+    <div class="msg" id="trmsg"></div>
+  </section>
+
   <footer>
     <span>Just us &hearts;</span>
     <span>Live only, nothing stored</span>
@@ -294,7 +403,7 @@ function setPresence() {
 
 function show(game) {
   $("#menu").classList.toggle("hidden", !!game);
-  ["wheel","ttt","truths","guess"].forEach(g =>
+  ["wheel","ttt","truths","guess","race","truth"].forEach(g =>
     $(`#stage-${g}`).classList.toggle("hidden", g !== game));
 }
 
@@ -305,6 +414,8 @@ function render() {
   if (state.active === "ttt") renderTtt();
   if (state.active === "truths") renderTruths();
   if (state.active === "guess") renderGuess();
+  if (state.active === "race") renderRace();
+  if (state.active === "truth") renderTruth();
 }
 
 /* ---------- who goes first ---------- */
@@ -580,6 +691,351 @@ $("#gguess").addEventListener("click", () => {
   $("#gfinal").value = "";
 });
 $("#greset").addEventListener("click", () => send("guess:reset"));
+
+/* ---------- races ---------- */
+
+// Four tasks, one engine. Same puzzle for both of you, one countdown,
+// first one finished wins. The server holds the boards, so you are both
+// looking at the same thing and nobody can nudge their own progress.
+const RACE_TASKS = [
+  { id: "bottle", label: "Fill the bottle" },
+  { id: "hanoi",  label: "Tower of Hanoi" },
+  { id: "dots",   label: "Pop the dots" },
+  { id: "typing", label: "Typing race" },
+];
+const RACE_HOW = {
+  bottle: "Tap as fast as you can. First bottle full wins.",
+  hanoi:  "Move the whole stack onto the right-hand peg. Never a big disc on a small one.",
+  dots:   "Tap 1 to 12 in order. A wrong one sends you back to the start.",
+  typing: "Type the line exactly as written. First one word-perfect wins.",
+};
+const DOT_GRID = 16;   // matches the server
+
+let arenaKey = "", heldPeg = null;
+
+const fmtMs = ms => (ms / 1000).toFixed(1) + "s";
+const them = () => state.roster.find(p => p !== me);
+function colorFor(name) {
+  const i = state.roster.indexOf(name);
+  return SLICE_COLORS[(i < 0 ? 0 : i) % SLICE_COLORS.length];
+}
+
+const startsIn = () => { const r = state.race; return r && r.startAt ? r.startAt - Date.now() : null; };
+function raceLive() {
+  const r = state.race;
+  return !!(r && r.startAt && Date.now() >= r.startAt && !r.finished.some(x => x.name === me));
+}
+
+function renderRace() {
+  const r = state.race;
+  if (!r) return;
+
+  $("#racepick").innerHTML = '<span>Task</span>' + RACE_TASKS.map(t =>
+    '<button data-task="' + t.id + '" aria-pressed="' + (r.task === t.id) + '"' +
+    (r.startAt ? " disabled" : "") + '>' + t.label + '</button>').join("");
+
+  // Rebuild the arena only when the task or the round changes, so typing
+  // into it is never yanked out from under you.
+  const key = r.task + ":" + r.startAt;
+  if (key !== arenaKey) {
+    arenaKey = key; heldPeg = null;
+    dotsKey = ""; delete pegKeys.pegs; delete pegKeys.pegsTheirs;
+    buildArena();
+  }
+
+  renderBars();
+  updateArena();
+  renderRaceStatus();
+}
+
+function renderBars() {
+  const r = state.race;
+  if (!r) return;
+  $("#racebars").innerHTML = state.roster.map(p => {
+    const pct = Math.round((r.progress[p] || 0) * 100);
+    const done = r.finished.find(x => x.name === p);
+    return '<div class="pbar' + (p === me ? " you" : "") + '">' +
+      '<span class="who">' + esc(p) + '</span>' +
+      '<span class="track"><span class="fill" style="width:' + pct + '%;background:' + colorFor(p) + '"></span></span>' +
+      '<span class="num">' + (done ? fmtMs(done.ms) : pct + "%") + '</span></div>';
+  }).join("");
+}
+
+function buildArena() {
+  const r = state.race;
+  let inner = '<div class="countdown hidden" id="rcount"></div>';
+  if (r.task === "bottle") {
+    inner += '<div class="bottlewrap"><div class="neck"></div>' +
+             '<div class="bottle"><div class="water" id="bwater"></div></div></div>' +
+             '<button class="btn big" id="btap" type="button">Tap</button>';
+  } else if (r.task === "hanoi") {
+    inner += '<div class="pegs" id="pegs"></div><div class="ghost" id="pegnote"></div>' +
+             '<div class="ghost" id="mirrorname"></div>' +
+             '<div class="pegs mirror" id="pegsTheirs"></div>';
+  } else if (r.task === "dots") {
+    inner += '<div class="dotgrid" id="dots"></div>';
+  } else if (r.task === "typing") {
+    inner += '<p class="phrase" id="tphrase"></p>' +
+      '<input id="ttype" type="text" maxlength="300" autocomplete="off" autocapitalize="off" ' +
+      'autocorrect="off" spellcheck="false" placeholder="Type it here">' +
+      '<div class="ghost" id="tghost"></div>';
+  }
+  $("#arena").innerHTML = inner;
+  wireArena();
+}
+
+function wireArena() {
+  const r = state.race;
+  if (r.task === "bottle") {
+    // pointerdown, not click, so a fast tap registers straight away.
+    $("#btap").addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      if (raceLive()) send("race:tap", { n: 1 });
+    });
+  }
+  if (r.task === "hanoi") {
+    $("#pegs").addEventListener("click", ev => {
+      const p = ev.target.closest("[data-peg]");
+      if (!p || !raceLive()) return;
+      const i = Number(p.dataset.peg);
+      if (heldPeg === null) {
+        if (state.race.pegs[me][i].length) heldPeg = i;
+      } else if (heldPeg === i) {
+        heldPeg = null;
+      } else {
+        send("race:hanoi", { from: heldPeg, to: i });
+        heldPeg = null;
+      }
+      updateArena();
+    });
+  }
+  if (r.task === "dots") {
+    $("#dots").addEventListener("click", ev => {
+      const d = ev.target.closest("[data-dot]");
+      if (d && raceLive()) send("race:dot", { index: Number(d.dataset.dot) });
+    });
+  }
+  if (r.task === "typing") {
+    const box = $("#ttype");
+    box.addEventListener("input", () => {
+      if (raceLive()) send("race:type", { text: box.value });
+      updateArena();
+    });
+  }
+}
+
+// Only touches the DOM when something actually moved. Redrawing on every
+// tick would swallow a click that lands between press and release.
+const pegKeys = {};
+function drawPegs(el, pegs, colour, interactive) {
+  const key = JSON.stringify(pegs) + ":" + (interactive ? heldPeg : "x");
+  if (pegKeys[el.id] === key) return;
+  pegKeys[el.id] = key;
+  el.innerHTML = [0, 1, 2].map(i =>
+    '<div class="peg' + (interactive && heldPeg === i ? " held" : "") + '" data-peg="' + i + '">' +
+    pegs[i].map(d =>
+      '<div class="disc" style="width:' + (26 + d * 17) + 'px;background:' + colour + '"></div>').join("") +
+    '</div>').join("");
+}
+
+let dotsKey = "";
+
+function updateArena() {
+  const r = state.race;
+  if (!r || !$("#arena").firstChild) return;
+  const live = raceLive();
+  const left = startsIn();
+  const counting = left !== null && left > 0;
+
+  const c = $("#rcount");
+  if (c) {
+    c.classList.toggle("hidden", !counting);
+    if (counting) c.textContent = String(Math.ceil(left / 1000));
+  }
+
+  if (r.task === "bottle") {
+    const w = $("#bwater");
+    if (w) w.style.height = Math.min(100, (r.taps[me] || 0) / r.target * 100) + "%";
+    const b = $("#btap");
+    if (b) b.disabled = !live;
+  }
+
+  if (r.task === "hanoi") {
+    drawPegs($("#pegs"), r.pegs[me], colorFor(me), true);
+    const note = $("#pegnote");
+    if (note) {
+      note.textContent = !live ? ""
+        : heldPeg === null ? "Moves: " + (r.moves[me] || 0) + ". Tap a peg to lift the top disc."
+        : "Tap where it goes.";
+    }
+    const other = them();
+    const mirror = $("#pegsTheirs");
+    if (mirror && other) {
+      $("#mirrorname").textContent = other + "'s pegs";
+      drawPegs(mirror, r.pegs[other], colorFor(other), false);
+    }
+  }
+
+  if (r.task === "dots") {
+    const at = r.at[me] || 0;
+    const key = at + ":" + live + ":" + r.slips[me];
+    if (key !== dotsKey) {
+      dotsKey = key;
+      $("#dots").innerHTML = Array.from({ length: DOT_GRID }, (_, cell) => {
+        const k = r.seq.indexOf(cell);
+        if (k < 0) return '<button class="dot blank" disabled></button>';
+        return '<button class="dot' + (k < at ? " done" : "") + '" data-dot="' + cell + '"' +
+          (live ? "" : " disabled") + '>' + (k + 1) + '</button>';
+      }).join("");
+    }
+  }
+
+  if (r.task === "typing") {
+    const box = $("#ttype");
+    if (!box) return;
+    box.disabled = !live;
+    const typed = box.value, phrase = r.phrase;
+    let i = 0;
+    while (i < typed.length && typed[i] === phrase[i]) i++;
+    const wrong = typed.length > i;
+    $("#tphrase").innerHTML =
+      "<b>" + esc(phrase.slice(0, i)) + "</b>" +
+      (wrong ? "<i>" + esc(phrase.slice(i, i + 1) || " ") + "</i>" : "") +
+      esc(phrase.slice(i + (wrong ? 1 : 0)));
+    const other = them();
+    const theirs = other ? r.typed[other] || "" : "";
+    $("#tghost").textContent = theirs ? other + ": " + theirs : "";
+  }
+}
+
+function renderRaceStatus() {
+  const r = state.race;
+  if (!r) return;
+  const el = $("#rstatus");
+  const left = startsIn();
+  const bothHere = state.players.length >= 2;
+
+  if (r.winner) {
+    const times = r.finished.map(x => esc(x.name) + " " + fmtMs(x.ms)).join(" · ");
+    el.innerHTML = (r.winner === me ? "<b>You won.</b> " : "<b>" + esc(r.winner) + "</b> won. ") + times;
+  } else if (left !== null && left > 0) {
+    el.textContent = "Hands ready.";
+  } else if (left !== null) {
+    el.textContent = RACE_HOW[r.task] + "  " + ((Date.now() - r.startAt) / 1000).toFixed(1) + "s";
+  } else {
+    const waiting = state.roster.filter(p => !r.ready[p]);
+    el.textContent = RACE_HOW[r.task] +
+      (!bothHere ? " Waiting for the other one to show up."
+        : waiting.length ? " Waiting on " + waiting.join(" and ") + "." : "");
+  }
+
+  $("#rready").classList.toggle("hidden", !!r.startAt);
+  $("#rready").textContent = r.ready[me] ? "Ready. Waiting..." : "Ready";
+  $("#rready").disabled = !!r.ready[me] || !bothHere;
+  $("#ragain").classList.toggle("hidden", !r.startAt);
+}
+
+$("#racepick").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-task]");
+  if (b && !b.disabled) send("race:task", { task: b.dataset.task });
+});
+$("#rready").addEventListener("click", () => send("race:ready", { ready: true }));
+$("#ragain").addEventListener("click", () => send("race:again"));
+
+/* ---------- the truth round ---------- */
+
+let truthKey = "", truthLimit = 180, autoLocked = false;
+
+function renderTruth() {
+  const t = state.truth;
+  $("#truthSetup").classList.toggle("hidden", t.phase !== "setup");
+  $("#truthWrite").classList.toggle("hidden", t.phase !== "writing");
+  $("#truthDone").classList.toggle("hidden", t.phase !== "done");
+
+  $("#truthLimit").innerHTML = '<span>How long?</span>' +
+    [[120, "2 min"], [180, "3 min"], [300, "5 min"]].map(([v, l]) =>
+      '<button data-limit="' + v + '" aria-pressed="' + (truthLimit === v) + '">' + l + '</button>').join("");
+
+  if (t.phase === "writing") {
+    // Build the boxes once per round. Rebuilding would eat your cursor.
+    const key = String(t.startAt);
+    if (key !== truthKey) { truthKey = key; autoLocked = false; buildTruthList(); }
+
+    const other = them();
+    const theirCount = (state.truth.filled || {})[other] || 0;
+    $("#trstatus").textContent = t.locked[me]
+      ? "You're done. Waiting for " + (other || "them") + "."
+      : other && t.locked[other] ? other + " is done. Take your time."
+      : other ? other + " has filled in " + theirCount + " of " + t.questions.length + "."
+      : "";
+    $("#trlock").disabled = !!t.locked[me];
+    $("#trlock").textContent = t.locked[me] ? "Waiting..." : "I'm done";
+    renderTruthClock();
+  }
+
+  if (t.phase === "done") buildCompare();
+}
+
+function buildTruthList() {
+  const t = state.truth;
+  const mine = t.answers[me] || [];
+  $("#trlist").innerHTML = t.questions.map((q, i) =>
+    '<div class="qa"><label for="ta' + i + '"><span class="n">0' + (i + 1) + '</span> ' + esc(q) + '</label>' +
+    '<textarea id="ta' + i + '" data-i="' + i + '" rows="2" maxlength="500">' +
+    esc(mine[i] || "") + '</textarea></div>').join("");
+}
+
+const pushAnswer = throttle(a => send("truth:answer", a), 250);
+$("#trlist").addEventListener("input", ev => {
+  const ta = ev.target.closest("textarea");
+  if (ta) pushAnswer({ index: Number(ta.dataset.i), text: ta.value });
+});
+
+// Throttling keeps only the last keystroke, so send the lot before locking.
+function flushAnswers() {
+  $("#trlist textarea").forEach(ta =>
+    send("truth:answer", { index: Number(ta.dataset.i), text: ta.value }));
+}
+
+function renderTruthClock() {
+  const t = state.truth;
+  if (t.phase !== "writing") return;
+  const left = Math.max(0, t.limit - Math.floor((Date.now() - t.startAt) / 1000));
+  const el = $("#trclock");
+  el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  el.classList.toggle("low", left <= 30);
+  if (left === 0 && !autoLocked && !t.locked[me]) {
+    autoLocked = true;
+    flushAnswers();
+    send("truth:lock");
+  }
+}
+
+function buildCompare() {
+  const t = state.truth;
+  $("#trdone").textContent = "Both in. Here's what you each put.";
+  $("#trcompare").innerHTML = t.questions.map((q, i) =>
+    '<div class="cq"><h4>' + esc(q) + '</h4>' + state.roster.map(p => {
+      const a = (t.answers[p] || [])[i];
+      return '<div class="ans"><span>' + esc(p) + '</span>' +
+        (a && a.trim() ? '<p>' + esc(a) + '</p>' : '<p class="empty">Ran out of time.</p>') + '</div>';
+    }).join("") + '</div>').join("");
+}
+
+$("#truthLimit").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-limit]");
+  if (b) { truthLimit = Number(b.dataset.limit); renderTruth(); }
+});
+$("#trstart").addEventListener("click", () => send("truth:start", { limit: truthLimit }));
+$("#trlock").addEventListener("click", () => { flushAnswers(); send("truth:lock"); });
+$("#trreset").addEventListener("click", () => send("truth:reset"));
+
+// Clocks and countdowns tick on their own, with no traffic.
+setInterval(() => {
+  if (!state) return;   // nothing has arrived down the socket yet
+  if (state.active === "race") { updateArena(); renderRaceStatus(); }
+  if (state.active === "truth") renderTruthClock();
+}, 100);
 
 /* ---------- navigation ---------- */
 

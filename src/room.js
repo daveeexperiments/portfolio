@@ -19,6 +19,40 @@
  */
 
 const EMPTY_BOARD = () => Array(9).fill(null);
+
+// Races
+const BOTTLE_TAPS = 45;   // taps to fill it
+const HANOI_DISCS = 4;    // 15 moves if you play it perfectly
+const DOT_GRID = 16;      // 4 x 4
+const DOT_COUNT = 12;     // how many of them light up
+
+const PHRASES = [
+  "the kettle is on and the cat is asleep",
+  "we never agree on the thermostat",
+  "two spoons, one bowl, no complaints",
+  "you left the window open again",
+  "whoever loses makes the tea",
+  "I was right about the parking space",
+  "there is sand in the car from August",
+  "the good scissors are in the drawer",
+  "nobody touch my half of the cake",
+  "it is your turn to pick the film",
+];
+
+const TRUTHS = [
+  "What did you think of me the first week?",
+  "What is something I do that you quietly find funny?",
+  "What is a thing you want in five years that you have not said out loud?",
+  "When did you last feel properly proud of me?",
+  "What is the pettiest thing I do?",
+  "What is a small thing I could do more often?",
+  "What do you worry about that you keep to yourself?",
+  "What is your favourite ordinary day with me?",
+  "What is something you have changed your mind about since we met?",
+  "What would you do with a free month and no obligations?",
+  "What is a part of yourself you are still working on?",
+  "What is the kindest thing anyone has done for you?",
+];
 const LINES = [
   [0,1,2],[3,4,5],[6,7,8],
   [0,3,6],[1,4,7],[2,5,8],
@@ -31,6 +65,8 @@ function freshGames() {
     ttt: { board: EMPTY_BOARD(), marks: {}, turn: null, first: null, winner: null, line: null, draw: false },
     truths: { writer: null, statements: null, lieIndex: null, picked: null, revealed: false, lastResult: null },
     guess: { setter: null, min: 1, max: 100, secret: null, log: [], over: false, winner: null, reason: "", typing: null },
+    race: null,   // built by setupRace, because each task needs its own puzzle
+    truth: { phase: "setup", limit: 180, startAt: 0, questions: [], answers: {}, locked: {} },
   };
 }
 
@@ -98,6 +134,29 @@ export class Room {
     return this.starters[game];
   }
 
+  // A random order of DOT_COUNT cells out of the grid.
+  static dotSeq() {
+    const cells = Array.from({ length: DOT_GRID }, (_, i) => i);
+    for (let i = cells.length - 1; i > 0; i--) {
+      const bits = new Uint32Array(1);
+      crypto.getRandomValues(bits);
+      const j = bits[0] % (i + 1);
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    return cells.slice(0, DOT_COUNT);
+  }
+
+  static shuffled(list) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const bits = new Uint32Array(1);
+      crypto.getRandomValues(bits);
+      const j = bits[0] % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
   // Called when a round finishes, so the next one starts with the other person.
   flip(game) {
     if (this.starters[game]) this.starters[game] = this.other(this.starters[game]);
@@ -151,6 +210,23 @@ export class Room {
         // Only show drafts from other tabs. Yours is already in your box.
         typing: g.guess.typing && g.guess.typing.cid !== cid ? g.guess.typing : null,
       },
+      race: g.race && {
+        ...g.race,
+        // Worked out here so both screens draw identical bars.
+        progress: Object.fromEntries(this.roster().map(p => [p, Room.raceProgress(g.race, p)])),
+      },
+      truth: {
+        phase: g.truth.phase,
+        limit: g.truth.limit,
+        startAt: g.truth.startAt,
+        questions: g.truth.questions,
+        locked: g.truth.locked,
+        // Your own answers always. Theirs only once you have both finished.
+        answers: g.truth.phase === "done" ? g.truth.answers : { [name]: g.truth.answers[name] || [] },
+        // So you can see they are working without seeing what they wrote.
+        filled: Object.fromEntries(this.roster().map(p =>
+          [p, (g.truth.answers[p] || []).filter(x => x && x.trim()).length])),
+      },
     };
   }
 
@@ -164,6 +240,61 @@ export class Room {
     for (const [ws] of this.sockets) {
       try { ws.send(JSON.stringify({ type, ...data })); } catch {}
     }
+  }
+
+  /* ---------- races ---------- */
+
+  // Every race works the same way. Same puzzle for both of you, both start
+  // on the same countdown, first one finished wins. The task only changes
+  // what you are doing with your hands.
+  setupRace(task) {
+    const t = ["bottle", "hanoi", "dots", "typing"].includes(task) ? task : "bottle";
+    const r = {
+      task: t,
+      ready: {}, startAt: 0,
+      target: BOTTLE_TAPS, discs: HANOI_DISCS,
+      phrase: t === "typing" ? Room.pick(PHRASES) : "",
+      seq: t === "dots" ? Room.dotSeq() : [],
+      taps: {}, typed: {}, at: {}, pegs: {}, moves: {}, slips: {},
+      finished: [], winner: null,
+    };
+    for (const p of this.roster()) {
+      r.taps[p] = 0; r.typed[p] = ""; r.at[p] = 0; r.moves[p] = 0; r.slips[p] = 0;
+      // All discs start stacked on the left peg, biggest at the bottom.
+      r.pegs[p] = [Array.from({ length: HANOI_DISCS }, (_, i) => HANOI_DISCS - i), [], []];
+    }
+    this.games.race = r;
+  }
+
+  static prefixLen(a, b) {
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    return i;
+  }
+
+  // 0 to 1, so the client just draws a bar and does no sums.
+  static raceProgress(r, name) {
+    if (r.task === "bottle") return Math.min(1, (r.taps[name] || 0) / r.target);
+    if (r.task === "dots") return r.seq.length ? (r.at[name] || 0) / r.seq.length : 0;
+    if (r.task === "hanoi") return (r.pegs[name]?.[2].length || 0) / r.discs;
+    if (r.task === "typing") {
+      return r.phrase.length ? Room.prefixLen(r.typed[name] || "", r.phrase) / r.phrase.length : 0;
+    }
+    return 0;
+  }
+
+  // True while you are allowed to touch the thing.
+  raceLive(name) {
+    const r = this.games.race;
+    if (!r || !r.startAt || Date.now() < r.startAt) return false;
+    return !r.finished.some(x => x.name === name);
+  }
+
+  finishRace(name) {
+    const r = this.games.race;
+    if (r.finished.some(x => x.name === name)) return;
+    r.finished.push({ name, ms: Date.now() - r.startAt });
+    if (!r.winner) r.winner = name;
   }
 
   /* ---------- round setup ---------- */
@@ -215,6 +346,7 @@ export class Room {
         if (msg.game === "ttt") this.startTtt();
         if (msg.game === "truths") this.startTruths();
         if (msg.game === "guess") this.startGuess();
+        if (msg.game === "race" && !this.games.race) this.setupRace("bottle");
         return this.broadcast();
       }
 
@@ -380,6 +512,115 @@ export class Room {
 
       case "guess:reset":
         this.startGuess();
+        return this.broadcast();
+
+      /* --- races --- */
+      case "race:task":
+        this.setupRace(String(msg.task));
+        return this.broadcast();
+
+      case "race:again":
+        this.setupRace(this.games.race ? this.games.race.task : "bottle");
+        return this.broadcast();
+
+      case "race:ready": {
+        const r = g.race;
+        if (!r) return;
+        // Once the countdown has started, stop fiddling with it.
+        if (r.startAt) return;
+        r.ready[name] = msg.ready !== false;
+        if (this.roster().every(p => r.ready[p])) {
+          // Same timestamp for both, so 3-2-1 lands together.
+          r.startAt = Date.now() + 3200;
+        }
+        return this.broadcast();
+      }
+
+      case "race:tap": {
+        const r = g.race;
+        if (!r || r.task !== "bottle" || !this.raceLive(name)) return;
+        const by = Math.min(10, Math.max(1, Number(msg.n) || 1));
+        r.taps[name] = Math.min(r.target, (r.taps[name] || 0) + by);
+        if (r.taps[name] >= r.target) this.finishRace(name);
+        return this.broadcast();
+      }
+
+      case "race:dot": {
+        const r = g.race;
+        if (!r || r.task !== "dots" || !this.raceLive(name)) return;
+        const i = Number(msg.index);
+        if (r.seq[r.at[name]] === i) {
+          r.at[name] += 1;
+          if (r.at[name] >= r.seq.length) this.finishRace(name);
+        } else {
+          // Wrong one sends you back to the start. Look before you tap.
+          r.at[name] = 0;
+          r.slips[name] += 1;
+        }
+        return this.broadcast();
+      }
+
+      case "race:hanoi": {
+        const r = g.race;
+        if (!r || r.task !== "hanoi" || !this.raceLive(name)) return;
+        const from = Number(msg.from), to = Number(msg.to);
+        if (![0,1,2].includes(from) || ![0,1,2].includes(to) || from === to) return;
+        const pegs = r.pegs[name];
+        const disc = pegs[from][pegs[from].length - 1];
+        if (!disc) return;
+        const onto = pegs[to][pegs[to].length - 1];
+        if (onto && onto < disc) throw new Error("Big discs don't go on small ones.");
+        pegs[from].pop();
+        pegs[to].push(disc);
+        r.moves[name] += 1;
+        if (pegs[2].length === r.discs) this.finishRace(name);
+        return this.broadcast();
+      }
+
+      case "race:type": {
+        const r = g.race;
+        if (!r || r.task !== "typing" || !this.raceLive(name)) return;
+        r.typed[name] = String(msg.text || "").slice(0, 300);
+        if (r.typed[name] === r.phrase) this.finishRace(name);
+        return this.broadcast();
+      }
+
+      /* --- the truth round --- */
+      case "truth:start": {
+        const limit = [120, 180, 300].includes(Number(msg.limit)) ? Number(msg.limit) : 180;
+        this.games.truth = {
+          phase: "writing",
+          limit,
+          startAt: Date.now(),
+          questions: Room.shuffled(TRUTHS).slice(0, 5),
+          answers: {},
+          locked: {},
+        };
+        return this.broadcast();
+      }
+
+      case "truth:answer": {
+        const t = g.truth;
+        if (t.phase !== "writing") return;
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || i < 0 || i >= t.questions.length) return;
+        if (!t.answers[name]) t.answers[name] = [];
+        t.answers[name][i] = String(msg.text || "").slice(0, 500);
+        return this.broadcast();
+      }
+
+      case "truth:lock": {
+        const t = g.truth;
+        if (t.phase !== "writing") return;
+        t.locked[name] = true;
+        const timeUp = Date.now() > t.startAt + t.limit * 1000;
+        // Both hands down, or the clock ran out. Either way, open them up.
+        if (timeUp || this.roster().every(p => t.locked[p])) t.phase = "done";
+        return this.broadcast();
+      }
+
+      case "truth:reset":
+        this.games.truth = freshGames().truth;
         return this.broadcast();
     }
   }
