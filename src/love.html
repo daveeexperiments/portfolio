@@ -73,6 +73,7 @@ textarea{resize:vertical;min-height:70px}
 .spinpick button{font:600 12px var(--mono);background:var(--bg);border:1px solid var(--line);color:var(--ink);
   border-radius:999px;padding:6px 13px;cursor:pointer}
 .spinpick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.spinpick button:disabled{opacity:.45;cursor:default}
 .waiting{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
 
 .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
@@ -161,6 +162,7 @@ textarea{resize:vertical;min-height:70px}
   <!-- TIC TAC TOE -->
   <section class="stage hidden" id="stage-ttt">
     <div class="bar"><h2>X and O</h2><button class="back" data-back>← Back</button></div>
+    <div class="spinpick" id="firstTtt"></div>
     <div class="turn" id="tturn"></div>
     <div class="board" id="board"></div>
     <div class="row"><button class="btn ghost" id="treset" type="button">New board</button></div>
@@ -169,6 +171,7 @@ textarea{resize:vertical;min-height:70px}
   <!-- TWO TRUTHS -->
   <section class="stage hidden" id="stage-truths">
     <div class="bar"><h2>Two truths and a lie</h2><button class="back" data-back>← Back</button></div>
+    <div class="spinpick" id="firstTruths"></div>
     <div class="turn" id="truthsTurn"></div>
 
     <div id="truthsWrite">
@@ -198,6 +201,8 @@ textarea{resize:vertical;min-height:70px}
   <!-- GUESS -->
   <section class="stage hidden" id="stage-guess">
     <div class="bar"><h2>Guess the number</h2><button class="back" data-back>← Back</button></div>
+    <div class="spinpick" id="firstGuess"></div>
+    <div class="turn hidden" id="gwait"></div>
 
     <div id="guessSetup">
       <div class="turn" style="margin-bottom:10px">Pick a range and a number. They'll try to find it.</div>
@@ -238,6 +243,10 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
+// Identifies this tab, not this person. Two tabs belonging to the same
+// person still need to update each other as they type.
+const CID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())).slice(0, 18);
+
 let me = "";
 let state = null;
 let ws = null;
@@ -250,7 +259,7 @@ function connect() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   ws = new WebSocket(`${proto}//${location.host}/love/ws`);
 
-  ws.addEventListener("open", () => setPresence());
+  ws.addEventListener("open", () => { send("hello", { cid: CID }); setPresence(); });
   ws.addEventListener("close", () => { setPresence(); setTimeout(connect, 1500); });
   ws.addEventListener("message", ev => {
     let msg; try { msg = JSON.parse(ev.data); } catch { return; }
@@ -298,6 +307,27 @@ function render() {
   if (state.active === "guess") renderGuess();
 }
 
+/* ---------- who goes first ---------- */
+
+// Same row in all three games. Either of you can change it before the
+// round starts. Once it is under way the buttons go dead, and when the
+// round ends the server has already handed the first move to the other one.
+function renderStarter(sel, game, label) {
+  const chosen = (state.starters || {})[game] || null;
+  const locked = !!(state.locked || {})[game];
+  $(sel).innerHTML =
+    `<span>${label}</span>` +
+    state.roster.map(p =>
+      `<button data-first="${esc(p)}" data-game="${game}"
+        aria-pressed="${chosen === p}" ${locked ? "disabled" : ""}>${esc(p)}</button>`).join("") +
+    (locked ? `<span>Changes again next round.</span>` : "");
+}
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-first]");
+  if (b && !b.disabled) send("starter", { game: b.dataset.game, name: b.dataset.first });
+});
+
 /* ---------- wheel ---------- */
 
 const SLICE_COLORS = ["#C2456B", "#2C8FE8"];
@@ -326,8 +356,9 @@ function renderWheel() {
   $("#wspin").disabled = spinning || !mine;
   $("#wwait").textContent = mine ? "" : `${chosen} spins this one. Sit tight, you'll see it roll.`;
 
-  // Follow their typing, but never overwrite your own half-typed line.
-  if (state.wheel.by && state.wheel.by !== me && $("#wq").value !== state.wheel.question) {
+  // Follow typing from any other tab, but never overwrite your own box
+  // with the echo of what you just typed.
+  if (state.wheel.by !== CID && $("#wq").value !== state.wheel.question) {
     $("#wq").value = state.wheel.question;
   }
 
@@ -392,6 +423,7 @@ $("#wq").addEventListener("input", () => pushQuestion($("#wq").value));
 
 function renderTtt() {
   const t = state.ttt;
+  renderStarter("#firstTtt", "ttt", "Who goes first?");
   const mine = t.marks[me];
   const yourTurn = t.turn === me && !t.winner && !t.draw;
 
@@ -421,13 +453,18 @@ function renderTruths() {
   const t = state.truths;
   const iAmWriter = t.writer === me;
   const waiting = !t.statements;
+  renderStarter("#firstTruths", "truths", "Who writes first?");
 
-  $("#truthsWrite").classList.toggle("hidden", !waiting);
+  // Only the person whose turn it is sees the form.
+  $("#truthsWrite").classList.toggle("hidden", !(waiting && iAmWriter));
   $("#truthsPlay").classList.toggle("hidden", waiting);
 
   const turnEl = $("#truthsTurn");
   if (waiting) {
-    turnEl.textContent = t.lastResult || "Write three statements. One of them is a lie.";
+    const carry = t.lastResult ? t.lastResult + " " : "";
+    turnEl.textContent = iAmWriter
+      ? carry + "Write three statements. One of them is a lie."
+      : carry + `${t.writer} is writing three. Hang on.`;
     return;
   }
 
@@ -479,11 +516,18 @@ $("#tnext").addEventListener("click", () => send("truths:next"));
 function renderGuess() {
   const g = state.guess;
   const setup = !g.hasSecret;
-  $("#guessSetup").classList.toggle("hidden", !setup);
-  $("#guessPlay").classList.toggle("hidden", setup);
-  if (setup) return;
-
   const iAmSetter = g.setter === me;
+  renderStarter("#firstGuess", "guess", "Who sets the number?");
+
+  // Only the setter sees the range and number inputs.
+  $("#guessSetup").classList.toggle("hidden", !(setup && iAmSetter));
+  $("#guessPlay").classList.toggle("hidden", setup);
+  $("#gwait").classList.toggle("hidden", !(setup && !iAmSetter));
+  if (setup) {
+    if (!iAmSetter) $("#gwait").textContent = `${g.setter} is picking a number. Hang on.`;
+    return;
+  }
+
   $("#gsecretbox").innerHTML = iAmSetter
     ? `You're holding <b>${g.secret}</b>, between ${g.min} and ${g.max}. Answer their questions.`
     : `${esc(g.setter)} picked a number between <b>${g.min}</b> and <b>${g.max}</b>. Ask away, guess when you're ready.`;
