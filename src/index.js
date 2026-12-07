@@ -19,6 +19,8 @@
 import loginHtml from "./login.html";
 import loveHtml from "./love.html";
 
+export { Room } from "./room.js";
+
 const COOKIE = "love_session";
 const SESSION_DAYS = 30;
 
@@ -193,6 +195,19 @@ export default {
 
     if (path === "/love/api/me") {
       return json({ user: { name: session.name, role: session.role } });
+    }
+
+    // Live game socket. Both players land in the same room, so they see
+    // the same board. Only reachable with a valid session.
+    if (path === "/love/ws") {
+      if (request.headers.get("upgrade") !== "websocket") {
+        return json({ error: "Expected a websocket." }, 426);
+      }
+      const id = env.ROOM.idFromName("us");
+      const room = env.ROOM.get(id);
+      const target = new URL(request.url);
+      target.searchParams.set("name", session.name);
+      return room.fetch(new Request(target, request));
     }
 
     return json({ error: "No such thing." }, 404);

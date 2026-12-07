@@ -10,53 +10,112 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="/style.css">
 <style>
-/* Warmer than the lab. Same bones, softer accent. */
-:root{--accent:#C2456B}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#FF8FB1}}
-:root[data-theme="dark"]{--accent:#FF8FB1}
+:root{--accent:#C2456B;--x:#2C8FE8;--o:#E8862C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#FF8FB1;--x:#6FC0FF;--o:#FFB36B}}
+:root[data-theme="dark"]{--accent:#FF8FB1;--x:#6FC0FF;--o:#FFB36B}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
   font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
 .topbar .who{display:inline-flex;align-items:center;gap:9px;color:var(--ink);font-weight:600}
-.topbar .who .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
-.topbar .role{color:var(--muted);font-weight:400;text-transform:uppercase;font-size:11px;letter-spacing:.07em}
+.topbar .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.topbar .role{color:var(--muted);font-weight:400;text-transform:uppercase;font-size:11px}
 .topbar a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
 .topbar a:hover{color:var(--accent);border-color:var(--accent)}
 
-header.hero{display:grid;gap:12px;padding-block:8px 0}
-header.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,62px);line-height:.98;
+.presence{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.presence .live{width:8px;height:8px;border-radius:50%;background:#7A837E;flex:none}
+.presence.on .live{background:#2FA86A;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.presence.on .live{animation:none}}
+
+header.hero{display:grid;gap:10px}
+header.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:.98;
   letter-spacing:-.03em;margin:0}
-header.hero p{margin:0;color:var(--muted);max-width:54ch;font-size:16.5px}
+header.hero p{margin:0;color:var(--muted);max-width:54ch;font-size:16px}
 
-.rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:5px;padding:18px;border:1px solid var(--line);border-radius:4px;
+  background:var(--panel);cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+.tile em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.07em;text-transform:uppercase}
+.tile strong{font-family:var(--display);font-weight:800;font-size:20px}
+.tile span{color:var(--muted);font-size:13.5px}
 
-.game{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:20px;
-  display:flex;flex-direction:column;gap:14px}
-.game .head{display:flex;flex-direction:column;gap:4px}
-.game em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--accent);
-  letter-spacing:.07em;text-transform:uppercase}
-.game h2{font-family:var(--display);font-weight:800;font-size:22px;margin:0;letter-spacing:-.01em}
-.game .sub{color:var(--muted);font-size:14px}
+.stage{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:16px}
+.stage .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stage h2{font-family:var(--display);font-weight:800;font-size:23px;margin:0;letter-spacing:-.01em}
+.stage .back{font:500 12px var(--mono);background:none;border:0;color:var(--muted);cursor:pointer;padding:0}
+.stage .back:hover{color:var(--accent)}
+.turn{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.05em}
+.turn b{color:var(--accent)}
 
-.opts{display:flex;gap:10px;flex-wrap:wrap}
-.opts input{flex:1 1 120px;min-width:0;font:400 15px var(--body);color:var(--ink);background:var(--bg);
-  border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+input,textarea{font:400 15px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);
+  border-radius:6px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:70px}
+.btn{font:600 14px var(--body);background:var(--accent);color:#fff;border:0;border-radius:6px;padding:11px 18px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:none;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost:hover{color:var(--accent);border-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{font-family:var(--mono);font-size:12px;color:var(--muted);min-height:16px}
+.msg.bad{color:#D4564E}
+:root[data-theme="dark"] .msg.bad,:root:not([data-theme="light"]) .msg.bad{color:#F0837B}
 
-.flip{font:600 15px var(--body);background:var(--accent);color:#fff;border:0;border-radius:6px;
-  padding:12px 18px;cursor:pointer;align-self:flex-start}
-.flip:disabled{opacity:.6;cursor:default}
+/* wheel */
+.wheelwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.wheelbox{position:relative;width:min(280px,72vw);aspect-ratio:1}
+.wheel{width:100%;height:100%;border-radius:50%;border:2px solid var(--line);
+  transition:none;display:flex;align-items:center;justify-content:center}
+.needle{position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+  border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid var(--accent);z-index:2}
+.spinpick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.spinpick button{font:600 12px var(--mono);background:var(--bg);border:1px solid var(--line);color:var(--ink);
+  border-radius:999px;padding:6px 13px;cursor:pointer}
+.spinpick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.waiting{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
 
-.result{min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;
-  border:1.5px dashed var(--line);border-radius:4px;padding:18px}
-.result .winner{font-family:var(--display);font-weight:800;font-size:clamp(24px,5vw,34px);
-  line-height:1.05;letter-spacing:-.02em;color:var(--accent);word-break:break-word}
-.result .idle{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.05em}
-.result.rolling .winner{opacity:.45}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.verdict{font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);color:var(--accent);
+  text-align:center;min-height:38px;letter-spacing:-.02em}
 
-.soon{border:1.5px dashed var(--line);border-radius:4px;padding:24px 20px;display:flex;
-  flex-direction:column;gap:7px;justify-content:center;min-height:180px;color:var(--muted)}
-.soon strong{font-family:var(--display);font-size:20px;color:var(--ink)}
-.soon span{font-size:14px}
+/* tic tac toe */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(300px,78vw);margin:0 auto}
+.cell{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer;
+  font-family:var(--display);font-weight:800;font-size:clamp(28px,8vw,42px);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.cell:disabled{cursor:default}
+.cell.X{color:var(--x)}
+.cell.O{color:var(--o)}
+.cell.win{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* truths */
+.stmt{display:flex;flex-direction:column;gap:8px}
+.stmt button{text-align:left;font:400 15px var(--body);color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:6px;padding:13px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.stmt button:hover:not(:disabled){border-color:var(--accent)}
+.stmt button:disabled{cursor:default}
+.stmt button .n{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:3px}
+.stmt button.lie{border-color:#D4564E;box-shadow:inset 0 0 0 1px #D4564E}
+.stmt button.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.liepick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.liepick button{font:600 12px var(--mono);background:var(--bg);border:1px solid var(--line);color:var(--ink);
+  border-radius:999px;padding:6px 13px;cursor:pointer}
+.liepick button[aria-pressed="true"]{background:#D4564E;border-color:#D4564E;color:#fff}
+
+/* guess */
+.log{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:4px}
+.line{display:flex;flex-direction:column;gap:2px}
+.line .from{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.line .text{font-size:15px;line-height:1.5}
+.line.mine .from{color:var(--accent)}
+.banner{border:1.5px dashed var(--line);border-radius:4px;padding:16px;text-align:center}
+.banner strong{display:block;font-family:var(--display);font-size:20px;color:var(--accent);margin-bottom:3px}
+.banner span{color:var(--muted);font-size:14px}
+.secretbox{font-family:var(--mono);font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
+.secretbox b{color:var(--accent)}
+.hidden{display:none !important}
 </style>
 </head>
 <body>
@@ -70,90 +129,394 @@ header.hero p{margin:0;color:var(--muted);max-width:54ch;font-size:16.5px}
 
   <header class="hero">
     <h1 id="greeting">Just us.</h1>
-    <p>Behind the password, and that's the only place any of this lives. Nothing here is saved,
-      nothing is written down. Close the tab and it's gone.</p>
+    <p>Everything here happens live for both of you and nothing is kept. Close the tabs and it's gone.</p>
+    <div class="presence" id="presence"><span class="live"></span><span id="presenceText">Connecting…</span></div>
   </header>
 
-  <main class="rack">
-
-    <section class="game">
-      <div class="head">
-        <em>Play</em>
-        <h2>Decide it</h2>
-        <span class="sub">For when neither of you will just pick.</span>
-      </div>
-      <div class="opts">
-        <input id="a" type="text" value="Me" maxlength="40" aria-label="First option">
-        <input id="b" type="text" value="You" maxlength="40" aria-label="Second option">
-      </div>
-      <button class="flip" id="go" type="button">Flip</button>
-      <div class="result" id="out"><span class="idle">Nothing decided yet</span></div>
-    </section>
-
-    <section class="soon">
-      <strong>More games go here</strong>
-      <span>This room is built and the door works. Tell David which games you actually want
-        and they drop straight into this grid.</span>
-    </section>
-
+  <!-- MENU -->
+  <main class="menu" id="menu">
+    <button class="tile" data-game="wheel"><em>Spin</em><strong>The wheel</strong><span>Ask anything. It picks one of you.</span></button>
+    <button class="tile" data-game="ttt"><em>Play</em><strong>X and O</strong><span>Three in a row. The usual.</span></button>
+    <button class="tile" data-game="truths"><em>Bluff</em><strong>Two truths and a lie</strong><span>Write three. They find the lie.</span></button>
+    <button class="tile" data-game="guess"><em>Hunt</em><strong>Guess the number</strong><span>Ask anything. Guess when you dare.</span></button>
   </main>
+
+  <!-- WHEEL -->
+  <section class="stage hidden" id="stage-wheel">
+    <div class="bar"><h2>The wheel</h2><button class="back" data-back>← Back</button></div>
+    <input id="wq" type="text" placeholder="Who does the dishes?" maxlength="200">
+    <div class="spinpick" id="spinpick"></div>
+    <div class="wheelwrap">
+      <div class="wheelbox"><div class="needle"></div><div class="wheel" id="wheel"></div></div>
+      <div class="legend" id="wlegend"></div>
+      <div class="verdict" id="wverdict"></div>
+      <button class="btn" id="wspin" type="button">Spin</button>
+      <div class="waiting" id="wwait"></div>
+    </div>
+    <div class="msg" id="wmsg"></div>
+  </section>
+
+  <!-- TIC TAC TOE -->
+  <section class="stage hidden" id="stage-ttt">
+    <div class="bar"><h2>X and O</h2><button class="back" data-back>← Back</button></div>
+    <div class="turn" id="tturn"></div>
+    <div class="board" id="board"></div>
+    <div class="row"><button class="btn ghost" id="treset" type="button">New board</button></div>
+  </section>
+
+  <!-- TWO TRUTHS -->
+  <section class="stage hidden" id="stage-truths">
+    <div class="bar"><h2>Two truths and a lie</h2><button class="back" data-back>← Back</button></div>
+    <div class="turn" id="truthsTurn"></div>
+
+    <div id="truthsWrite">
+      <div class="stmt">
+        <input id="s0" type="text" placeholder="Statement one" maxlength="200">
+        <input id="s1" type="text" placeholder="Statement two" maxlength="200">
+        <input id="s2" type="text" placeholder="Statement three" maxlength="200">
+      </div>
+      <div class="liepick" style="margin-top:12px">
+        <span>Which one is the lie?</span>
+        <button data-lie="0" aria-pressed="false">One</button>
+        <button data-lie="1" aria-pressed="false">Two</button>
+        <button data-lie="2" aria-pressed="false">Three</button>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="tsubmit" type="button">Send them over</button></div>
+    </div>
+
+    <div id="truthsPlay" class="hidden">
+      <div class="stmt" id="truthsList"></div>
+      <div class="banner hidden" id="truthsResult"></div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost hidden" id="tnext" type="button">Swap over</button></div>
+    </div>
+
+    <div class="msg" id="tmsg"></div>
+  </section>
+
+  <!-- GUESS -->
+  <section class="stage hidden" id="stage-guess">
+    <div class="bar"><h2>Guess the number</h2><button class="back" data-back>← Back</button></div>
+
+    <div id="guessSetup">
+      <div class="turn" style="margin-bottom:10px">Pick a range and a number. They'll try to find it.</div>
+      <div class="row">
+        <input id="gmin" type="number" value="1" style="max-width:110px" aria-label="Lowest">
+        <input id="gmax" type="number" value="100" style="max-width:110px" aria-label="Highest">
+        <input id="gsecret" type="number" placeholder="Your number" style="max-width:150px" aria-label="Your number">
+        <button class="btn" id="gset" type="button">Lock it in</button>
+      </div>
+    </div>
+
+    <div id="guessPlay" class="hidden">
+      <div class="secretbox" id="gsecretbox"></div>
+      <div class="banner hidden" id="gresult"></div>
+      <div class="log" id="glog"></div>
+      <div class="row">
+        <input id="gsay" type="text" placeholder="Ask something" maxlength="300" style="flex:1 1 180px">
+        <button class="btn ghost" id="gsend" type="button">Send</button>
+      </div>
+      <div class="row" id="gfinalrow">
+        <input id="gfinal" type="number" placeholder="Final answer" style="max-width:150px">
+        <button class="btn" id="gguess" type="button">Guess</button>
+      </div>
+      <div class="row"><button class="btn ghost" id="greset" type="button">Start over</button></div>
+    </div>
+
+    <div class="msg" id="gmsg"></div>
+  </section>
 
   <footer>
     <span>Just us &hearts;</span>
-    <span>Nothing saved, nothing stored</span>
+    <span>Live only, nothing stored</span>
   </footer>
-
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
-/* Decide it. Lives entirely in this tab. */
-const go = $("#go"), out = $("#out");
+let me = "";
+let state = null;
+let ws = null;
+let lieIndex = null;
+let spinning = false;
 
-function pick() {
-  const a = $("#a").value.trim() || "Me";
-  const b = $("#b").value.trim() || "You";
-  const choices = [a, b];
-  // crypto.getRandomValues, so it is genuinely a coin flip.
-  const bits = new Uint32Array(1);
-  crypto.getRandomValues(bits);
-  return choices[bits[0] % 2];
+/* ---------- socket ---------- */
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/love/ws`);
+
+  ws.addEventListener("open", () => setPresence());
+  ws.addEventListener("close", () => { setPresence(); setTimeout(connect, 1500); });
+  ws.addEventListener("message", ev => {
+    let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === "state") { state = msg; me = msg.you; render(); }
+    else if (msg.type === "wheel:spin") runSpin(msg.wheel, msg.players);
+    else if (msg.type === "error") flash(msg.error);
+  });
 }
 
-go.addEventListener("click", () => {
-  const winner = pick();
-  const a = $("#a").value.trim() || "Me";
-  const b = $("#b").value.trim() || "You";
+const send = (type, data = {}) => {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type, ...data }));
+};
 
-  go.disabled = true;
-  out.classList.add("rolling");
+function flash(text) {
+  const box = $$(".stage:not(.hidden) .msg")[0];
+  if (!box) return;
+  box.textContent = text;
+  box.classList.add("bad");
+  setTimeout(() => { box.textContent = ""; box.classList.remove("bad"); }, 3500);
+}
 
-  // A short shuffle so it feels like something happened.
-  let ticks = 0;
-  const shuffle = setInterval(() => {
-    out.innerHTML = `<span class="winner">${esc(ticks % 2 ? a : b)}</span>`;
-    if (++ticks > 9) {
-      clearInterval(shuffle);
-      out.classList.remove("rolling");
-      out.innerHTML = `<span class="winner">${esc(winner)}</span>`;
-      go.disabled = false;
-      go.textContent = "Again";
-    }
-  }, 70);
+function setPresence() {
+  const el = $("#presence"), txt = $("#presenceText");
+  const live = ws && ws.readyState === 1;
+  const others = state ? state.players.filter(p => p !== me) : [];
+  el.classList.toggle("on", !!(live && others.length));
+  if (!live) { txt.textContent = "Reconnecting…"; return; }
+  txt.textContent = others.length ? `${others.join(" and ")} here too` : "Waiting for the other one of you";
+}
+
+/* ---------- views ---------- */
+
+function show(game) {
+  $("#menu").classList.toggle("hidden", !!game);
+  ["wheel","ttt","truths","guess"].forEach(g =>
+    $(`#stage-${g}`).classList.toggle("hidden", g !== game));
+}
+
+function render() {
+  setPresence();
+  show(state.active);
+  if (state.active === "wheel") renderWheel();
+  if (state.active === "ttt") renderTtt();
+  if (state.active === "truths") renderTruths();
+  if (state.active === "guess") renderGuess();
+}
+
+/* ---------- wheel ---------- */
+
+const SLICE_COLORS = ["#C2456B", "#2C8FE8"];
+
+function renderWheel() {
+  // Always both of you, online or not.
+  const players = state.roster;
+  const seg = 360 / players.length;
+  const stops = players.map((p, i) =>
+    `${SLICE_COLORS[i % SLICE_COLORS.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(",");
+  const wheel = $("#wheel");
+  wheel.style.background = `conic-gradient(${stops})`;
+
+  // Names go underneath. On the wheel itself they would spin upside down.
+  $("#wlegend").innerHTML = players.map((p, i) =>
+    `<span><i style="background:${SLICE_COLORS[i % SLICE_COLORS.length]}"></i>${esc(p)}</span>`).join("");
+
+  // Who's allowed to spin. null means either.
+  const chosen = state.wheel.spinner;
+  $("#spinpick").innerHTML =
+    `<span>Who's spinning?</span>` +
+    `<button data-spinner="" aria-pressed="${chosen === null}">Either of us</button>` +
+    players.map(p => `<button data-spinner="${esc(p)}" aria-pressed="${chosen === p}">${esc(p)}</button>`).join("");
+
+  const mine = !chosen || chosen === me;
+  $("#wspin").disabled = spinning || !mine;
+  $("#wwait").textContent = mine ? "" : `${chosen} spins this one. Sit tight, you'll see it roll.`;
+
+  if (!spinning) {
+    $("#wq").value = $("#wq").value || state.wheel.question || "";
+    $("#wverdict").textContent = state.wheel.result
+      ? (state.wheel.question ? `${state.wheel.result} — ${state.wheel.question}` : state.wheel.result)
+      : "";
+  }
+}
+
+$("#spinpick").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-spinner]");
+  if (b) send("wheel:spinner", { spinner: b.dataset.spinner || null });
 });
 
-/* who's here */
+function runSpin(w, players) {
+  spinning = true;
+  $("#wspin").disabled = true;
+  $("#wq").value = w.question || "";
+  $("#wverdict").textContent = "";
+
+  const seg = 360 / players.length;
+  const idx = Math.max(0, players.indexOf(w.result));
+  // Land the needle (top, 0deg) in the middle of the winner's slice.
+  const target = 360 * 6 - (idx * seg + seg / 2);
+  const wheel = $("#wheel");
+
+  const tick = () => {
+    const elapsed = Date.now() - w.startedAt;
+    const t = Math.min(1, elapsed / w.duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    wheel.style.transform = `rotate(${target * eased}deg)`;
+    if (t < 1) return requestAnimationFrame(tick);
+    spinning = false;
+    $("#wspin").textContent = "Again";
+    $("#wverdict").textContent = w.question ? `${w.result} — ${w.question}` : w.result;
+    renderWheel();  // puts the spinner lock back on if it is not your turn
+  };
+  requestAnimationFrame(tick);
+}
+
+$("#wspin").addEventListener("click", () => send("wheel:spin", { question: $("#wq").value.trim() }));
+
+/* ---------- tic tac toe ---------- */
+
+function renderTtt() {
+  const t = state.ttt;
+  const mine = t.marks[me];
+  const yourTurn = t.turn === me && !t.winner && !t.draw;
+
+  $("#board").innerHTML = t.board.map((v, i) => {
+    const win = t.line && t.line.includes(i);
+    return `<button class="cell ${v || ""} ${win ? "win" : ""}" data-i="${i}"
+      ${v || !yourTurn ? "disabled" : ""}>${v || ""}</button>`;
+  }).join("");
+
+  const turnEl = $("#tturn");
+  if (t.winner) turnEl.innerHTML = t.winner === me ? `<b>You won.</b>` : `<b>${esc(t.winner)}</b> won.`;
+  else if (t.draw) turnEl.textContent = "Draw. Nobody blinks.";
+  else if (!mine) turnEl.textContent = "Waiting for a board. Hit New board.";
+  else if (state.players.length < 2) turnEl.textContent = "Waiting for the other player to arrive.";
+  else turnEl.innerHTML = yourTurn ? `You're <b>${mine}</b>. Your move.` : `You're <b>${mine}</b>. Waiting on ${esc(t.turn || "them")}.`;
+}
+
+$("#board").addEventListener("click", ev => {
+  const cell = ev.target.closest(".cell");
+  if (cell) send("ttt:move", { index: Number(cell.dataset.i) });
+});
+$("#treset").addEventListener("click", () => send("ttt:reset"));
+
+/* ---------- two truths and a lie ---------- */
+
+function renderTruths() {
+  const t = state.truths;
+  const iAmWriter = t.writer === me;
+  const waiting = !t.statements;
+
+  $("#truthsWrite").classList.toggle("hidden", !waiting);
+  $("#truthsPlay").classList.toggle("hidden", waiting);
+
+  const turnEl = $("#truthsTurn");
+  if (waiting) {
+    turnEl.textContent = t.lastResult || "Write three statements. One of them is a lie.";
+    return;
+  }
+
+  turnEl.textContent = iAmWriter
+    ? (t.revealed ? t.lastResult : `Sent. Waiting for ${esc(state.players.find(p => p !== me) || "them")} to pick.`)
+    : (t.revealed ? t.lastResult : `${esc(t.writer)} wrote these. Which is the lie?`);
+
+  $("#truthsList").innerHTML = t.statements.map((s, i) => {
+    const isLie = t.lieIndex === i;
+    const chosen = t.picked === i;
+    const cls = [t.revealed && isLie ? "lie" : "", chosen ? "chosen" : ""].join(" ");
+    return `<button class="${cls}" data-pick="${i}" ${iAmWriter || t.revealed ? "disabled" : ""}>
+      <span class="n">${i + 1}</span><span>${esc(s)}</span></button>`;
+  }).join("");
+
+  $("#truthsResult").classList.toggle("hidden", !t.revealed);
+  if (t.revealed) {
+    const right = t.picked === t.lieIndex;
+    $("#truthsResult").innerHTML =
+      `<strong>${right ? "Caught it" : "Got away with it"}</strong><span>The lie was number ${t.lieIndex + 1}.</span>`;
+  }
+  $("#tnext").classList.toggle("hidden", !t.revealed);
+}
+
+$$(".liepick button").forEach(b => b.addEventListener("click", () => {
+  lieIndex = Number(b.dataset.lie);
+  $$(".liepick button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+}));
+
+$("#tsubmit").addEventListener("click", () => {
+  if (lieIndex === null) return flash("Mark which one is the lie.");
+  send("truths:submit", {
+    statements: [$("#s0").value, $("#s1").value, $("#s2").value],
+    lieIndex,
+  });
+  ["#s0","#s1","#s2"].forEach(s => $(s).value = "");
+  lieIndex = null;
+  $$(".liepick button").forEach(x => x.setAttribute("aria-pressed", "false"));
+});
+
+$("#truthsList").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-pick]");
+  if (b && !b.disabled) send("truths:pick", { index: Number(b.dataset.pick) });
+});
+$("#tnext").addEventListener("click", () => send("truths:next"));
+
+/* ---------- guess the number ---------- */
+
+function renderGuess() {
+  const g = state.guess;
+  const setup = !g.hasSecret;
+  $("#guessSetup").classList.toggle("hidden", !setup);
+  $("#guessPlay").classList.toggle("hidden", setup);
+  if (setup) return;
+
+  const iAmSetter = g.setter === me;
+  $("#gsecretbox").innerHTML = iAmSetter
+    ? `You're holding <b>${g.secret}</b>, between ${g.min} and ${g.max}. Answer their questions.`
+    : `${esc(g.setter)} picked a number between <b>${g.min}</b> and <b>${g.max}</b>. Ask away, guess when you're ready.`;
+
+  $("#glog").innerHTML = g.log.map(l =>
+    `<div class="line ${l.from === me ? "mine" : ""}">
+      <span class="from">${esc(l.from)}</span><span class="text">${esc(l.text)}</span></div>`).join("");
+  $("#glog").scrollTop = $("#glog").scrollHeight;
+
+  $("#gfinalrow").classList.toggle("hidden", iAmSetter || g.over);
+  $("#gresult").classList.toggle("hidden", !g.over);
+  if (g.over) {
+    $("#gresult").innerHTML =
+      `<strong>${g.winner === me ? "You won" : esc(g.winner) + " won"}</strong><span>${esc(g.reason)}</span>`;
+  }
+  $("#gsay").disabled = g.over;
+  $("#gsend").disabled = g.over;
+}
+
+$("#gset").addEventListener("click", () => send("guess:set", {
+  min: Number($("#gmin").value), max: Number($("#gmax").value), secret: Number($("#gsecret").value),
+}));
+const say = () => {
+  const text = $("#gsay").value.trim();
+  if (!text) return;
+  send("guess:say", { text });
+  $("#gsay").value = "";
+};
+$("#gsend").addEventListener("click", say);
+$("#gsay").addEventListener("keydown", e => { if (e.key === "Enter") say(); });
+$("#gguess").addEventListener("click", () => {
+  const v = $("#gfinal").value;
+  if (v === "") return flash("Put a number in.");
+  send("guess:final", { value: Number(v) });
+  $("#gfinal").value = "";
+});
+$("#greset").addEventListener("click", () => send("guess:reset"));
+
+/* ---------- navigation ---------- */
+
+$$(".tile").forEach(t => t.addEventListener("click", () => send("open", { game: t.dataset.game })));
+$$("[data-back]").forEach(b => b.addEventListener("click", () => send("close")));
+
+/* ---------- boot ---------- */
+
 (async () => {
   try {
     const res = await fetch("/love/api/me");
     if (res.status === 401) { location.href = "/love"; return; }
     const { user } = await res.json();
+    me = user.name;
     $("#whoName").textContent = user.name;
     $("#whoRole").textContent = user.role === "admin" ? "admin" : "";
     $("#greeting").textContent = `Hi ${user.name}.`;
   } catch {}
+  connect();
 })();
 </script>
 </body>

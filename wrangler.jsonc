@@ -3,8 +3,9 @@
   // Nothing under /love is a static file, so none of it can be fetched
   // without going through the password check in src/index.js.
   //
-  // No database on purpose. Everything in /love happens live and
-  // leaves nothing behind.
+  // The Durable Object holds live game state in memory so both players
+  // see the same board. It is never written to disk, so closing both
+  // tabs throws the game away. No history, by design.
   "name": "portfolio",
   "compatibility_date": "2026-10-08",
 
@@ -25,5 +26,14 @@
   "vars": {
     "ADMIN_NAME": "David",
     "PARTNER_NAME": "Tee"
-  }
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+
+  // SQLite-backed classes are the ones available on the free plan.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] }
+  ]
 }
