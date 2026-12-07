@@ -330,7 +330,9 @@ document.addEventListener("click", ev => {
 
 /* ---------- wheel ---------- */
 
-const SLICE_COLORS = ["#C2456B", "#2C8FE8"];
+// Ordered to match state.roster, which is [admin, partner].
+// So the first slice is David's blue and the second is Tee's pink.
+const SLICE_COLORS = ["#2C8FE8", "#C2456B"];
 
 function renderWheel() {
   // Always both of you, online or not.
