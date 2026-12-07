@@ -2,6 +2,9 @@
   // Static site in ./public, plus a Worker that owns /love.
   // Nothing under /love is a static file, so none of it can be fetched
   // without going through the password check in src/index.js.
+  //
+  // No database on purpose. Everything in /love happens live and
+  // leaves nothing behind.
   "name": "portfolio",
   "compatibility_date": "2026-10-08",
 
@@ -18,19 +21,9 @@
   ],
 
   // Display names only. Not secrets, and safe in a public repo.
-  // The PASSWORDS are set separately with `wrangler secret put`.
+  // The passwords are set separately as encrypted secrets.
   "vars": {
     "ADMIN_NAME": "David",
     "PARTNER_NAME": "Partner"
-  },
-
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "love",
-      // Replace with the id printed by `npx wrangler d1 create love`.
-      // Deploys will FAIL until this is a real id.
-      "database_id": "PASTE_DATABASE_ID_HERE"
-    }
-  ]
+  }
 }

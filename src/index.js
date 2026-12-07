@@ -6,7 +6,11 @@
  * love.html in public/, so every /love request lands here and has to get
  * past checkSession() before it sees anything.
  *
- * Secrets, set with `wrangler secret put`, never committed:
+ * There is no database. Nothing in /love is written down anywhere: the games
+ * run in the browser and vanish when the tab closes.
+ *
+ * Secrets, set in the Cloudflare dashboard or with `wrangler secret put`,
+ * never committed:
  *   LOVE_ADMIN_PASSWORD    logs in as ADMIN_NAME, role "admin"
  *   LOVE_PARTNER_PASSWORD  logs in as PARTNER_NAME, role "member"
  *   LOVE_SESSION_SECRET    signs the session cookie
@@ -107,18 +111,17 @@ function cookieValue(request, name) {
 const checkSession = (request, env) => readToken(env, cookieValue(request, COOKIE));
 
 function setCookie(token) {
-  const bits = [
+  return [
     `${COOKIE}=${token}`,
     "Path=/love",
     "HttpOnly",
     "Secure",
     "SameSite=Lax",
     `Max-Age=${SESSION_DAYS * 86400}`,
-  ];
-  return bits.join("; ");
+  ].join("; ");
 }
 
-/* ---------- API ---------- */
+/* ---------- login ---------- */
 
 async function handleLogin(request, env) {
   const { password } = await request.json().catch(() => ({}));
@@ -149,59 +152,6 @@ async function handleLogin(request, env) {
   });
 }
 
-async function listEntries(env, kind) {
-  const { results } = await env.DB
-    .prepare("SELECT id, kind, author, title, body, created_at, updated_at FROM entries WHERE kind = ? ORDER BY created_at DESC, id DESC")
-    .bind(kind)
-    .all();
-  return results ?? [];
-}
-
-async function handleEntries(request, env, session, id) {
-  const method = request.method;
-
-  if (method === "GET") {
-    const kind = new URL(request.url).searchParams.get("kind") || "diary";
-    return json({ entries: await listEntries(env, kind) });
-  }
-
-  if (method === "POST") {
-    const { title = "", body = "", kind = "diary" } = await request.json().catch(() => ({}));
-    if (!String(body).trim()) return json({ error: "An entry needs some words in it." }, 400);
-    const now = new Date().toISOString();
-    await env.DB
-      .prepare("INSERT INTO entries (kind, author, title, body, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(String(kind), session.name, String(title).slice(0, 200), String(body), now)
-      .run();
-    return json({ entries: await listEntries(env, String(kind)) });
-  }
-
-  if (method === "PATCH" || method === "DELETE") {
-    if (!id) return json({ error: "Which entry?" }, 400);
-    const row = await env.DB.prepare("SELECT author, kind FROM entries WHERE id = ?").bind(id).first();
-    if (!row) return json({ error: "That entry is gone." }, 404);
-
-    // Admin can touch anything. Everyone else, only their own.
-    if (session.role !== "admin" && row.author !== session.name) {
-      return json({ error: "That one isn't yours." }, 403);
-    }
-
-    if (method === "DELETE") {
-      await env.DB.prepare("DELETE FROM entries WHERE id = ?").bind(id).run();
-    } else {
-      const { title, body } = await request.json().catch(() => ({}));
-      if (!String(body ?? "").trim()) return json({ error: "An entry needs some words in it." }, 400);
-      await env.DB
-        .prepare("UPDATE entries SET title = ?, body = ?, updated_at = ? WHERE id = ?")
-        .bind(String(title ?? "").slice(0, 200), String(body), new Date().toISOString(), id)
-        .run();
-    }
-    return json({ entries: await listEntries(env, row.kind) });
-  }
-
-  return json({ error: "Not allowed." }, 405);
-}
-
 /* ---------- routing ---------- */
 
 export default {
@@ -225,7 +175,10 @@ export default {
     if (path === "/love/api/logout") {
       return new Response(null, {
         status: 302,
-        headers: { location: "/love", "set-cookie": `${COOKIE}=; Path=/love; HttpOnly; Secure; SameSite=Lax; Max-Age=0` },
+        headers: {
+          location: "/love",
+          "set-cookie": `${COOKIE}=; Path=/love; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+        },
       });
     }
 
@@ -238,10 +191,9 @@ export default {
 
     if (!session) return json({ error: "Locked." }, 401);
 
-    if (path === "/love/api/me") return json({ user: { name: session.name, role: session.role } });
-
-    const entryMatch = path.match(/^\/love\/api\/entries(?:\/(\d+))?$/);
-    if (entryMatch) return handleEntries(request, env, session, entryMatch[1]);
+    if (path === "/love/api/me") {
+      return json({ user: { name: session.name, role: session.role } });
+    }
 
     return json({ error: "No such thing." }, 404);
   },
