@@ -24,6 +24,6 @@
   // The passwords are set separately as encrypted secrets.
   "vars": {
     "ADMIN_NAME": "David",
-    "PARTNER_NAME": "Partner"
+    "PARTNER_NAME": "Tee"
   }
 }
