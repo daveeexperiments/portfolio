@@ -22,7 +22,7 @@ const EXPERIMENTS = [
     tags:["Godot 4.7","Phaser","TypeScript","Tiled"], link:""
   },
   {
-    id:"EXP-002", title:"Mushrealm", category:"itch", status:"running", date:"2026-10",
+    id:"EXP-002", title:"Mushrealm", category:"itch", status:"shipped", date:"2026-10",
     question:"How much strategy fits in a three-faction tabletop card game?",
     blurb:"Strategic card drafting for three to five players. Unite trees, beasts and mushrooms in a struggling forest, combine their abilities, and fight your neighbours for points. Creatures die as the rounds pass, so each generation has to replace the last.",
     tags:["Tabletop","Card game","Card drafting"],
