@@ -39,20 +39,61 @@ const PHRASES = [
   "it is your turn to pick the film",
 ];
 
-const TRUTHS = [
-  "What did you think of me the first week?",
-  "What is something I do that you quietly find funny?",
-  "What is a thing you want in five years that you have not said out loud?",
-  "When did you last feel properly proud of me?",
-  "What is the pettiest thing I do?",
-  "What is a small thing I could do more often?",
-  "What do you worry about that you keep to yourself?",
-  "What is your favourite ordinary day with me?",
-  "What is something you have changed your mind about since we met?",
-  "What would you do with a free month and no obligations?",
-  "What is a part of yourself you are still working on?",
-  "What is the kindest thing anyone has done for you?",
-];
+const DECKS = {
+  romance: [
+    "What first made you think this was going somewhere?",
+    "What do I do that you find attractive and have never told me?",
+    "What is a moment with me you keep going back to?",
+    "What do you miss about me when I'm not there?",
+    "What song makes you think of me?",
+    "What would a perfect evening with me look like, start to finish?",
+    "What is the most romantic thing anyone has done for you?",
+    "When do you feel closest to me?",
+  ],
+  friendship: [
+    "What do you tell your friends about me?",
+    "What do you need from a friend that you find hard to ask for?",
+    "Who would you call first with good news?",
+    "What friendship do you wish you had kept?",
+    "What do you think I'm like with my friends?",
+    "What makes you decide you trust someone?",
+    "When did a friend last surprise you?",
+    "Who knows you best apart from me?",
+  ],
+  future: [
+    "Where do you want to be living in five years?",
+    "What is something you want us to have done by this time next year?",
+    "What does an ordinary good Tuesday look like for us in ten years?",
+    "What are you saving for that you haven't mentioned?",
+    "What do you want our home to feel like?",
+    "What is a trip you want to take with me?",
+    "What do you want to be better at by the end of the year?",
+    "What would make you say this next year was a good one?",
+  ],
+  playful: [
+    "What is the pettiest thing I do?",
+    "What would you steal from my wardrobe?",
+    "What is the worst thing I cook?",
+    "If we swapped lives for a day, what would you do first?",
+    "What nickname for me have you never said out loud?",
+    "What would you bet I couldn't do?",
+    "What is my most annoying habit, honestly?",
+    "What would your dating profile say about me?",
+  ],
+  deep: [
+    "What do you worry about that you keep to yourself?",
+    "What is a part of yourself you're still working on?",
+    "When did you last feel properly understood?",
+    "What is something you have changed your mind about since we met?",
+    "What would you do if you weren't afraid of it going wrong?",
+    "What do you want me to be gentler about?",
+    "What is the kindest thing anyone has done for you?",
+    "What did you need as a child that you didn't get?",
+  ],
+};
+const THEMES = ["mixed", "romance", "friendship", "future", "playful", "deep"];
+const deckFor = theme =>
+  theme === "mixed" ? Object.values(DECKS).flat() : (DECKS[theme] || DECKS.romance);
 const LINES = [
   [0,1,2],[3,4,5],[6,7,8],
   [0,3,6],[1,4,7],[2,5,8],
@@ -66,7 +107,15 @@ function freshGames() {
     truths: { writer: null, statements: null, lieIndex: null, picked: null, revealed: false, lastResult: null },
     guess: { setter: null, min: 1, max: 100, secret: null, log: [], over: false, winner: null, reason: "", typing: null },
     race: null,   // built by setupRace, because each task needs its own puzzle
-    truth: { phase: "setup", limit: 180, startAt: 0, questions: [], answers: {}, locked: {} },
+    truth: {
+      phase: "setup",
+      mode: "auto",            // auto deck, or ones you write yourselves
+      theme: "mixed",
+      limit: 180,
+      draft: ["", "", ""],     // your own questions, typed together
+      draftBy: null,           // which tab touched which line, for live typing
+      startAt: 0, questions: [], answers: {}, locked: {},
+    },
   };
 }
 
@@ -217,6 +266,10 @@ export class Room {
       },
       truth: {
         phase: g.truth.phase,
+        mode: g.truth.mode,
+        theme: g.truth.theme,
+        draft: g.truth.draft,
+        draftBy: g.truth.draftBy,
         limit: g.truth.limit,
         startAt: g.truth.startAt,
         questions: g.truth.questions,
@@ -586,13 +639,65 @@ export class Room {
       }
 
       /* --- the truth round --- */
+      // Setup choices are shared, so you are both looking at the same thing
+      // before the clock starts.
+      case "truth:limit": {
+        const limit = Number(msg.limit);
+        if ([120, 180, 300].includes(limit)) g.truth.limit = limit;
+        return this.broadcast();
+      }
+
+      case "truth:mode": {
+        const mode = msg.mode === "own" ? "own" : "auto";
+        g.truth.mode = mode;
+        return this.broadcast();
+      }
+
+      case "truth:theme": {
+        if (THEMES.includes(msg.theme)) g.truth.theme = msg.theme;
+        return this.broadcast();
+      }
+
+      case "truth:draft": {
+        const t = g.truth;
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || i < 0 || i >= t.draft.length) return;
+        t.draft[i] = String(msg.text || "").slice(0, 200);
+        t.draftBy = { index: i, cid };
+        return this.broadcast();
+      }
+
+      case "truth:draftAdd": {
+        const t = g.truth;
+        if (t.draft.length >= 10) throw new Error("Ten is plenty.");
+        t.draft.push("");
+        t.draftBy = null;
+        return this.broadcast();
+      }
+
+      case "truth:draftRemove": {
+        const t = g.truth;
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || t.draft.length <= 1) return;
+        t.draft.splice(i, 1);
+        t.draftBy = null;
+        return this.broadcast();
+      }
+
       case "truth:start": {
-        const limit = [120, 180, 300].includes(Number(msg.limit)) ? Number(msg.limit) : 180;
+        const t = g.truth;
+        let questions;
+        if (t.mode === "own") {
+          questions = t.draft.map(q => q.trim()).filter(Boolean).slice(0, 10);
+          if (!questions.length) throw new Error("Write at least one question first.");
+        } else {
+          questions = Room.shuffled(deckFor(t.theme)).slice(0, 5);
+        }
         this.games.truth = {
+          ...t,
           phase: "writing",
-          limit,
           startAt: Date.now(),
-          questions: Room.shuffled(TRUTHS).slice(0, 5),
+          questions,
           answers: {},
           locked: {},
         };
@@ -619,9 +724,15 @@ export class Room {
         return this.broadcast();
       }
 
-      case "truth:reset":
-        this.games.truth = freshGames().truth;
+      case "truth:reset": {
+        // Back to the setup screen, but keep what you chose last time.
+        const t = g.truth;
+        this.games.truth = {
+          ...freshGames().truth,
+          mode: t.mode, theme: t.theme, limit: t.limit, draft: t.draft,
+        };
         return this.broadcast();
+      }
     }
   }
 }

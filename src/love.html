@@ -182,6 +182,14 @@ textarea{resize:vertical;min-height:70px}
 .qa textarea{font:inherit;font-size:15px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
   border-radius:4px;padding:11px 13px;resize:vertical;min-height:62px;width:100%;box-sizing:border-box}
 .qa textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.draftlist{display:flex;flex-direction:column;gap:9px}
+.draftrow{display:flex;align-items:center;gap:10px}
+.draftrow .n{font-family:var(--mono);font-size:11.5px;color:var(--accent);letter-spacing:.06em}
+.draftrow input{flex:1;min-width:0}
+.draftrow .x{background:none;border:0;color:var(--muted);font-size:21px;line-height:1;
+  cursor:pointer;padding:0 4px;border-radius:4px}
+.draftrow .x:hover{color:var(--ink)}
+.setup{display:flex;flex-direction:column;gap:14px}
 .compare{display:flex;flex-direction:column;gap:20px}
 .cq{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .cq h4{margin:0;font-size:15.5px;font-weight:600;line-height:1.4}
@@ -322,11 +330,20 @@ textarea{resize:vertical;min-height:70px}
   <section class="stage hidden" id="stage-truth">
     <div class="bar"><h2>Truth round</h2><button class="back" data-back>← Back</button></div>
 
-    <div id="truthSetup">
-      <div class="turn">Five questions about you. You both answer at the same time, on the clock.
-        Neither of you sees a word until you're both finished.</div>
-      <div class="spinpick" id="truthLimit" style="margin-top:14px"></div>
-      <div class="row" style="margin-top:14px"><button class="btn" id="trstart" type="button">Start the clock</button></div>
+    <div id="truthSetup" class="setup">
+      <div class="spinpick" id="truthMode"></div>
+      <div class="spinpick" id="truthTheme"></div>
+
+      <div id="truthOwn" class="hidden">
+        <div class="draftlist" id="truthDraft"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="trAdd" type="button">Add another</button>
+        </div>
+      </div>
+
+      <div class="turn" id="trnote"></div>
+      <div class="spinpick" id="truthLimit"></div>
+      <div class="row"><button class="btn" id="trstart" type="button">Start the clock</button></div>
     </div>
 
     <div id="truthWrite" class="hidden">
@@ -949,7 +966,18 @@ $("#ragain").addEventListener("click", () => send("race:again"));
 
 /* ---------- the truth round ---------- */
 
-let truthKey = "", truthLimit = 180, autoLocked = false;
+let truthKey = "", autoLocked = false, draftLen = -1;
+
+const pad2 = v => String(v).padStart(2, "0");
+
+const THEME_LABELS = [
+  ["mixed", "A bit of everything"],
+  ["romance", "Romance"],
+  ["friendship", "Friendship"],
+  ["future", "Us, later"],
+  ["playful", "Playful"],
+  ["deep", "Deep end"],
+];
 
 function renderTruth() {
   const t = state.truth;
@@ -957,9 +985,7 @@ function renderTruth() {
   $("#truthWrite").classList.toggle("hidden", t.phase !== "writing");
   $("#truthDone").classList.toggle("hidden", t.phase !== "done");
 
-  $("#truthLimit").innerHTML = '<span>How long?</span>' +
-    [[120, "2 min"], [180, "3 min"], [300, "5 min"]].map(([v, l]) =>
-      '<button data-limit="' + v + '" aria-pressed="' + (truthLimit === v) + '">' + l + '</button>').join("");
+  if (t.phase === "setup") renderTruthSetup();
 
   if (t.phase === "writing") {
     // Build the boxes once per round. Rebuilding would eat your cursor.
@@ -981,11 +1007,78 @@ function renderTruth() {
   if (t.phase === "done") buildCompare();
 }
 
+// Everything on the setup screen is shared, so you are both looking at the
+// same questions and the same clock before either of you starts.
+function renderTruthSetup() {
+  const t = state.truth;
+
+  $("#truthMode").innerHTML = '<span>Questions</span>' +
+    [["auto", "Pick for us"], ["own", "We write them"]].map(([v, l]) =>
+      '<button data-mode="' + v + '" aria-pressed="' + (t.mode === v) + '">' + l + '</button>').join("");
+
+  const auto = t.mode !== "own";
+  $("#truthTheme").classList.toggle("hidden", !auto);
+  $("#truthOwn").classList.toggle("hidden", auto);
+
+  if (auto) {
+    $("#truthTheme").innerHTML = '<span>About</span>' + THEME_LABELS.map(([v, l]) =>
+      '<button data-theme="' + v + '" aria-pressed="' + (t.theme === v) + '">' + l + '</button>').join("");
+  } else {
+    // Rebuild only when a line is added or taken away. Otherwise patch the one
+    // line that changed, so neither of you loses your place mid-sentence.
+    if (t.draft.length !== draftLen) {
+      draftLen = t.draft.length;
+      buildDraft();
+    } else if (t.draftBy && t.draftBy.cid !== CID) {
+      const box = $("#dq" + t.draftBy.index);
+      if (box && box.value !== t.draft[t.draftBy.index]) box.value = t.draft[t.draftBy.index];
+    }
+    $("#trAdd").disabled = t.draft.length >= 10;
+  }
+
+  $("#trnote").textContent = auto
+    ? "Five questions, dealt fresh. You both answer at once and nothing shows until you're both done."
+    : "Up to ten, and you're both typing into the same list. Nothing shows until you're both done.";
+
+  $("#truthLimit").innerHTML = '<span>How long?</span>' +
+    [[120, "2 min"], [180, "3 min"], [300, "5 min"]].map(([v, l]) =>
+      '<button data-limit="' + v + '" aria-pressed="' + (t.limit === v) + '">' + l + '</button>').join("");
+}
+
+function buildDraft() {
+  const t = state.truth;
+  $("#truthDraft").innerHTML = t.draft.map((q, i) =>
+    '<div class="draftrow"><span class="n">' + pad2(i + 1) + '</span>' +
+    '<input id="dq' + i + '" data-i="' + i + '" type="text" maxlength="200" ' +
+    'placeholder="Ask each other something" value="' + esc(q) + '">' +
+    (t.draft.length > 1 ? '<button class="x" data-drop="' + i + '" aria-label="Take it out">×</button>' : "") +
+    '</div>').join("");
+}
+
+const pushDraft = throttle(a => send("truth:draft", a), 150);
+$("#truthDraft").addEventListener("input", ev => {
+  const box = ev.target.closest("input[data-i]");
+  if (box) pushDraft({ index: Number(box.dataset.i), text: box.value });
+});
+$("#truthDraft").addEventListener("click", ev => {
+  const x = ev.target.closest("[data-drop]");
+  if (x) send("truth:draftRemove", { index: Number(x.dataset.drop) });
+});
+$("#trAdd").addEventListener("click", () => send("truth:draftAdd"));
+$("#truthMode").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-mode]");
+  if (b) send("truth:mode", { mode: b.dataset.mode });
+});
+$("#truthTheme").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-theme]");
+  if (b) send("truth:theme", { theme: b.dataset.theme });
+});
+
 function buildTruthList() {
   const t = state.truth;
   const mine = t.answers[me] || [];
   $("#trlist").innerHTML = t.questions.map((q, i) =>
-    '<div class="qa"><label for="ta' + i + '"><span class="n">0' + (i + 1) + '</span> ' + esc(q) + '</label>' +
+    '<div class="qa"><label for="ta' + i + '"><span class="n">' + pad2(i + 1) + '</span> ' + esc(q) + '</label>' +
     '<textarea id="ta' + i + '" data-i="' + i + '" rows="2" maxlength="500">' +
     esc(mine[i] || "") + '</textarea></div>').join("");
 }
@@ -1029,9 +1122,16 @@ function buildCompare() {
 
 $("#truthLimit").addEventListener("click", ev => {
   const b = ev.target.closest("[data-limit]");
-  if (b) { truthLimit = Number(b.dataset.limit); renderTruth(); }
+  if (b) send("truth:limit", { limit: Number(b.dataset.limit) });
 });
-$("#trstart").addEventListener("click", () => send("truth:start", { limit: truthLimit }));
+$("#trstart").addEventListener("click", () => {
+  // Throttling keeps only the last keystroke, so send the lot before starting.
+  if (state.truth.mode === "own") {
+    $("#truthDraft input[data-i]").forEach(box =>
+      send("truth:draft", { index: Number(box.dataset.i), text: box.value }));
+  }
+  send("truth:start");
+});
 $("#trlock").addEventListener("click", () => { flushAnswers(); send("truth:lock"); });
 $("#trreset").addEventListener("click", () => send("truth:reset"));
 
