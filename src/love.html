@@ -110,6 +110,8 @@ textarea{resize:vertical;min-height:70px}
 .line .from{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .line .text{font-size:15px;line-height:1.5}
 .line.mine .from{color:var(--accent)}
+.line.draft{opacity:.55}
+.line.draft .text{font-style:italic}
 .banner{border:1.5px dashed var(--line);border-radius:4px;padding:16px;text-align:center}
 .banner strong{display:block;font-family:var(--display);font-size:20px;color:var(--accent);margin-bottom:3px}
 .banner span{color:var(--muted);font-size:14px}
@@ -324,8 +326,12 @@ function renderWheel() {
   $("#wspin").disabled = spinning || !mine;
   $("#wwait").textContent = mine ? "" : `${chosen} spins this one. Sit tight, you'll see it roll.`;
 
+  // Follow their typing, but never overwrite your own half-typed line.
+  if (state.wheel.by && state.wheel.by !== me && $("#wq").value !== state.wheel.question) {
+    $("#wq").value = state.wheel.question;
+  }
+
   if (!spinning) {
-    $("#wq").value = $("#wq").value || state.wheel.question || "";
     $("#wverdict").textContent = state.wheel.result
       ? (state.wheel.question ? `${state.wheel.result} — ${state.wheel.question}` : state.wheel.result)
       : "";
@@ -364,6 +370,23 @@ function runSpin(w, players) {
 }
 
 $("#wspin").addEventListener("click", () => send("wheel:spin", { question: $("#wq").value.trim() }));
+
+// Keystrokes go across as you type. Throttled so a fast typist does not
+// flood the socket.
+function throttle(fn, ms) {
+  let last = 0, timer = null, pending = null;
+  return (...args) => {
+    pending = args;
+    const wait = ms - (Date.now() - last);
+    if (wait <= 0) { last = Date.now(); fn(...pending); }
+    else if (!timer) timer = setTimeout(() => {
+      timer = null; last = Date.now(); fn(...pending);
+    }, wait);
+  };
+}
+
+const pushQuestion = throttle(text => send("wheel:question", { text }), 150);
+$("#wq").addEventListener("input", () => pushQuestion($("#wq").value));
 
 /* ---------- tic tac toe ---------- */
 
@@ -465,9 +488,18 @@ function renderGuess() {
     ? `You're holding <b>${g.secret}</b>, between ${g.min} and ${g.max}. Answer their questions.`
     : `${esc(g.setter)} picked a number between <b>${g.min}</b> and <b>${g.max}</b>. Ask away, guess when you're ready.`;
 
-  $("#glog").innerHTML = g.log.map(l =>
+  const lines = g.log.map(l =>
     `<div class="line ${l.from === me ? "mine" : ""}">
-      <span class="from">${esc(l.from)}</span><span class="text">${esc(l.text)}</span></div>`).join("");
+      <span class="from">${esc(l.from)}</span><span class="text">${esc(l.text)}</span></div>`);
+
+  // Their half-written line, live.
+  if (g.typing) {
+    lines.push(`<div class="line draft">
+      <span class="from">${esc(g.typing.by)} is typing</span>
+      <span class="text">${esc(g.typing.text)}</span></div>`);
+  }
+
+  $("#glog").innerHTML = lines.join("");
   $("#glog").scrollTop = $("#glog").scrollHeight;
 
   $("#gfinalrow").classList.toggle("hidden", iAmSetter || g.over);
@@ -483,11 +515,15 @@ function renderGuess() {
 $("#gset").addEventListener("click", () => send("guess:set", {
   min: Number($("#gmin").value), max: Number($("#gmax").value), secret: Number($("#gsecret").value),
 }));
+const pushTyping = throttle(text => send("guess:typing", { text }), 150);
+$("#gsay").addEventListener("input", () => pushTyping($("#gsay").value));
+
 const say = () => {
   const text = $("#gsay").value.trim();
   if (!text) return;
   send("guess:say", { text });
   $("#gsay").value = "";
+  pushTyping("");
 };
 $("#gsend").addEventListener("click", say);
 $("#gsay").addEventListener("keydown", e => { if (e.key === "Enter") say(); });

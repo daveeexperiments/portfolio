@@ -18,10 +18,10 @@ const LINES = [
 
 function freshGames() {
   return {
-    wheel: { question: "", result: null, startedAt: 0, duration: 0, spinner: null },
+    wheel: { question: "", by: null, result: null, startedAt: 0, duration: 0, spinner: null },
     ttt: { board: EMPTY_BOARD(), marks: {}, turn: null, winner: null, line: null, draw: false },
     truths: { writer: null, statements: null, lieIndex: null, picked: null, revealed: false, lastResult: null },
-    guess: { setter: null, min: 1, max: 100, secret: null, log: [], over: false, winner: null, reason: "" },
+    guess: { setter: null, min: 1, max: 100, secret: null, log: [], over: false, winner: null, reason: "", typing: null },
   };
 }
 
@@ -106,6 +106,8 @@ export class Room {
         over: g.guess.over,
         winner: g.guess.winner,
         reason: g.guess.reason,
+        // Only show the other person's draft. Yours is already in your box.
+        typing: g.guess.typing && g.guess.typing.by !== name ? g.guess.typing : null,
       },
     };
   }
@@ -151,6 +153,13 @@ export class Room {
         return this.broadcast();
 
       /* --- wheel --- */
+      case "wheel:question": {
+        // One shared question, so it follows whoever is typing.
+        g.wheel.question = String(msg.text || "").slice(0, 200);
+        g.wheel.by = name;
+        return this.broadcast();
+      }
+
       case "wheel:spinner": {
         // null means either of you can spin.
         const pick = msg.spinner === null ? null : String(msg.spinner);
@@ -241,10 +250,18 @@ export class Room {
         return this.broadcast();
       }
 
+      case "guess:typing": {
+        // You each type your own line, so this is a preview, not a shared box.
+        const text = String(msg.text || "").slice(0, 300);
+        g.guess.typing = text ? { by: name, text } : null;
+        return this.broadcast();
+      }
+
       case "guess:say": {
         const text = String(msg.text || "").trim().slice(0, 300);
         if (!text) return;
         if (g.guess.secret === null || g.guess.over) return;
+        if (g.guess.typing && g.guess.typing.by === name) g.guess.typing = null;
         g.guess.log.push({ from: name, text });
         if (g.guess.log.length > 200) g.guess.log.shift();
         return this.broadcast();
