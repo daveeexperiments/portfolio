@@ -145,6 +145,10 @@ textarea{resize:vertical;min-height:70px}
   padding-bottom:8px;border-bottom:4px solid var(--ink);position:relative;cursor:pointer;border-radius:3px}
 .peg::before{content:"";position:absolute;bottom:4px;width:5px;height:140px;background:var(--line);border-radius:3px}
 .peg.held{background:rgba(194,69,107,.12)}
+/* The peg you are aiming for, on both boards. */
+.peg.goal{border-bottom-color:#2fae72;background:rgba(47,174,114,.09)}
+.peg.goal::before{background:rgba(47,174,114,.55)}
+.peg.held.goal{background:rgba(47,174,114,.18)}
 .disc{height:19px;border-radius:999px;background:var(--accent);position:relative;z-index:1;
   border:1px solid rgba(0,0,0,.25)}
 .mirror{opacity:.55;pointer-events:none;transform:scale(.6);transform-origin:top center;margin-top:-18px}
@@ -832,7 +836,8 @@ function drawPegs(el, pegs, colour, interactive) {
   if (pegKeys[el.id] === key) return;
   pegKeys[el.id] = key;
   el.innerHTML = [0, 1, 2].map(i =>
-    '<div class="peg' + (interactive && heldPeg === i ? " held" : "") + '" data-peg="' + i + '">' +
+    '<div class="peg' + (i === 2 ? " goal" : "") +
+      (interactive && heldPeg === i ? " held" : "") + '" data-peg="' + i + '">' +
     pegs[i].map(d =>
       '<div class="disc" style="width:' + (26 + d * 17) + 'px;background:' + colour + '"></div>').join("") +
     '</div>').join("");
