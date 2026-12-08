@@ -123,6 +123,11 @@ function freshGames() {
 // dropped, so a socket opened before the session expired can't outlive it.
 const IDLE_MS = 15 * 60_000;
 
+// Mid-round you get longer, because thinking about your next move looks
+// exactly like having left the room. It is a longer leash, not no leash: an
+// abandoned half-finished game still lets go eventually.
+const BUSY_IDLE_MS = 60 * 60_000;
+
 export class Room {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -168,7 +173,7 @@ export class Room {
   /* ---------- plumbing ---------- */
 
   sweepIdle() {
-    const cutoff = Date.now() - IDLE_MS;
+    const cutoff = Date.now() - (this.roundLive() ? BUSY_IDLE_MS : IDLE_MS);
     let dropped = false;
     for (const [ws, info] of this.sockets) {
       if (info.seen > cutoff) continue;
@@ -229,6 +234,18 @@ export class Room {
     if (this.starters[game]) this.starters[game] = this.other(this.starters[game]);
   }
 
+  // Something is actually being played right now. Opening a menu doesn't
+  // count; a board with moves on it, a clock running, a race under way does.
+  roundLive() {
+    const g = this.games;
+    if (this.inProgress("ttt")) return true;
+    if (this.inProgress("truths")) return true;
+    if (this.inProgress("guess")) return true;
+    if (g.race && g.race.startAt && !g.race.winner) return true;
+    if (g.truth.phase === "writing") return true;
+    return false;
+  }
+
   // True once a round is under way and the starter can no longer be changed.
   inProgress(game) {
     const g = this.games;
@@ -246,6 +263,8 @@ export class Room {
       players: this.who(),      // who is online right now
       roster: this.roster(),    // both of you, always
       active: this.active,
+      // Tells the page to hold the idle clock: a round is being played.
+      busy: this.roundLive(),
       starters: this.starters,
       locked: {                 // can the starter still be changed?
         ttt: this.inProgress("ttt"),

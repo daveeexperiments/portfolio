@@ -421,20 +421,31 @@ const send = (type, data = {}) => {
 // cookie it hands back lasts exactly that long and the room drops a tab that
 // goes quiet, so this is not just the page being polite.
 const IDLE_MS = 15 * 60_000;
-const WARN_MS = 60_000;        // how long the heads-up is up for
+const BUSY_IDLE_MS = 60 * 60_000;   // mid-round, because thinking isn't leaving
+const WARN_MS = 60_000;             // how long the heads-up is up for
 let lastAct = Date.now();
 let lastTouch = 0;
 let gone = false;
 
-function touch() {
-  lastAct = Date.now();
-  // Push the cookie's clock back, but not on every twitch of the mouse.
-  if (lastAct - lastTouch < 60_000) return;
-  lastTouch = lastAct;
-  send("awake");
+// The room tells us when a round is actually being played. Same number the
+// room itself sweeps on, so the page and the server never disagree.
+const allowance = () => (state && state.busy ? BUSY_IDLE_MS : IDLE_MS);
+
+// Keeps the cookie alive without pretending somebody moved. Mid-round the
+// page stays signed in on its own, so this has to be separate from touch().
+function refreshCookie() {
+  lastTouch = Date.now();
   fetch("/love/api/touch", { method: "POST" })
     .then(r => { if (r.status === 401) signOut(); })
     .catch(() => {});
+}
+
+function touch() {
+  lastAct = Date.now();
+  // Tell the room, but not on every twitch of the mouse.
+  if (lastAct - lastTouch < 60_000) return;
+  send("awake");
+  refreshCookie();
 }
 
 function signOut() {
@@ -450,11 +461,17 @@ function signOut() {
 setInterval(() => {
   if (gone) return;
   const idle = Date.now() - lastAct;
-  if (idle >= IDLE_MS) return signOut();
+  const limit = allowance();
+  if (idle >= limit) return signOut();
+
+  // Still here, so don't let the cookie lapse underneath us. Matters most
+  // mid-round, where nobody may touch anything for a good while.
+  if (Date.now() - lastTouch >= 5 * 60_000) refreshCookie();
+
   const warn = $("#idlewarn");
-  if (idle >= IDLE_MS - WARN_MS) {
+  if (idle >= limit - WARN_MS) {
     warn.classList.remove("hidden");
-    warn.textContent = "Signing you out in " + Math.ceil((IDLE_MS - idle) / 1000)
+    warn.textContent = "Signing you out in " + Math.ceil((limit - idle) / 1000)
       + "s. Touch anything to stay.";
   } else if (!warn.classList.contains("hidden")) {
     warn.classList.add("hidden");
