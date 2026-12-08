@@ -119,6 +119,10 @@ function freshGames() {
   };
 }
 
+// Match the cookie in index.js. A tab that has sat untouched this long is
+// dropped, so a socket opened before the session expired can't outlive it.
+const IDLE_MS = 15 * 60_000;
+
 export class Room {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -143,7 +147,7 @@ export class Room {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
-    this.sockets.set(server, { name, cid: null });
+    this.sockets.set(server, { name, cid: null, seen: Date.now() });
 
     server.addEventListener("message", ev => {
       let msg;
@@ -162,6 +166,20 @@ export class Room {
   }
 
   /* ---------- plumbing ---------- */
+
+  sweepIdle() {
+    const cutoff = Date.now() - IDLE_MS;
+    let dropped = false;
+    for (const [ws, info] of this.sockets) {
+      if (info.seen > cutoff) continue;
+      this.sockets.delete(ws);
+      dropped = true;
+      // 4001 tells the page this was the idle timeout, not a dropped
+      // connection, so it signs out instead of reconnecting forever.
+      try { ws.close(4001, "idle"); } catch {}
+    }
+    if (dropped) this.broadcast();
+  }
 
   who() {
     return [...new Set([...this.sockets.values()].map(s => s.name))];
@@ -384,8 +402,18 @@ export class Room {
     const info = this.sockets.get(ws);
     const cid = info?.cid;
 
+    // Everything except the keepalive means somebody is actually there.
+    if (info && msg.type !== "ping") info.seen = Date.now();
+
     switch (msg.type) {
       case "ping":
+        // The keepalive is also the only clock we have in here, so use it to
+        // tidy up tabs that have gone quiet.
+        this.sweepIdle();
+        return;
+
+      case "awake":
+        // The page says you moved. Nothing to do: seen is already bumped.
         return;
 
       case "hello": {

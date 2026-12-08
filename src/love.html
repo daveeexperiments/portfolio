@@ -119,6 +119,9 @@ textarea{resize:vertical;min-height:70px}
 .secretbox{font-family:var(--mono);font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
 .secretbox b{color:var(--accent)}
 .hidden{display:none !important}
+.idlewarn{font-family:var(--mono);font-size:12.5px;text-align:center;margin:10px 0 0;
+  padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  color:var(--muted)}
 
 /* ---- races ---- */
 .racebars{display:flex;flex-direction:column;gap:9px}
@@ -207,6 +210,8 @@ textarea{resize:vertical;min-height:70px}
     <span class="who"><span class="dot"></span><span id="whoName">…</span> <span class="role" id="whoRole"></span></span>
     <span><a href="/">The lab</a> &nbsp; <a href="/love/api/logout">Sign out</a></span>
   </div>
+
+  <div class="idlewarn hidden" id="idlewarn"></div>
 
   <header class="hero">
     <h1 id="greeting">Just us.</h1>
@@ -390,7 +395,14 @@ function connect() {
   ws = new WebSocket(`${proto}//${location.host}/love/ws`);
 
   ws.addEventListener("open", () => { send("hello", { cid: CID }); setPresence(); });
-  ws.addEventListener("close", () => { setPresence(); setTimeout(connect, 1500); });
+  ws.addEventListener("close", ev => {
+    setPresence();
+    if (gone) return;
+    // 4001 is the room telling us this tab went quiet. Reconnecting would
+    // only bounce off an expired cookie, so take the hint.
+    if (ev.code === 4001) return signOut();
+    setTimeout(connect, 1500);
+  });
   ws.addEventListener("message", ev => {
     let msg; try { msg = JSON.parse(ev.data); } catch { return; }
     if (msg.type === "state") { state = msg; me = msg.you; render(); }
@@ -402,6 +414,56 @@ function connect() {
 const send = (type, data = {}) => {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type, ...data }));
 };
+
+/* ---------- idle timeout ---------- */
+
+// Fifteen minutes of nothing and you're signed out. The server agrees: the
+// cookie it hands back lasts exactly that long and the room drops a tab that
+// goes quiet, so this is not just the page being polite.
+const IDLE_MS = 15 * 60_000;
+const WARN_MS = 60_000;        // how long the heads-up is up for
+let lastAct = Date.now();
+let lastTouch = 0;
+let gone = false;
+
+function touch() {
+  lastAct = Date.now();
+  // Push the cookie's clock back, but not on every twitch of the mouse.
+  if (lastAct - lastTouch < 60_000) return;
+  lastTouch = lastAct;
+  send("awake");
+  fetch("/love/api/touch", { method: "POST" })
+    .then(r => { if (r.status === 401) signOut(); })
+    .catch(() => {});
+}
+
+function signOut() {
+  if (gone) return;
+  gone = true;
+  if (ws) { try { ws.close(); } catch {} ws = null; }
+  location.href = "/love/api/logout?idle=1";
+}
+
+["pointerdown", "keydown", "mousemove", "touchstart", "wheel", "focus"]
+  .forEach(ev => addEventListener(ev, touch, { passive: true }));
+
+setInterval(() => {
+  if (gone) return;
+  const idle = Date.now() - lastAct;
+  if (idle >= IDLE_MS) return signOut();
+  const warn = $("#idlewarn");
+  if (idle >= IDLE_MS - WARN_MS) {
+    warn.classList.remove("hidden");
+    warn.textContent = "Signing you out in " + Math.ceil((IDLE_MS - idle) / 1000)
+      + "s. Touch anything to stay.";
+  } else if (!warn.classList.contains("hidden")) {
+    warn.classList.add("hidden");
+  }
+}, 1000);
+
+// Keeps the socket from being culled by anything in between, and gives the
+// room its only chance to notice a tab has gone quiet.
+setInterval(() => send("ping"), 30_000);
 
 function flash(text) {
   const box = $$(".stage:not(.hidden) .msg")[0];

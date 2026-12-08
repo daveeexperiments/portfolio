@@ -27,6 +27,7 @@ button{font:600 15px var(--body);background:var(--accent);color:var(--accent-ink
   border-radius:8px;padding:12px 14px;cursor:pointer}
 button:disabled{opacity:.6;cursor:default}
 .err{font-family:var(--mono);font-size:12.5px;color:#D4564E;min-height:18px}
+.err.calm{color:var(--muted)}
 :root[data-theme="dark"] .err,:root:not([data-theme="light"]) .err{color:#F0837B}
 .back{font-family:var(--mono);font-size:12px;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
 </style>
@@ -52,9 +53,16 @@ const pw = document.getElementById("pw");
 const go = document.getElementById("go");
 const err = document.getElementById("err");
 
+// Sent here by the idle timeout rather than by getting it wrong.
+if (new URLSearchParams(location.search).get("idle")) {
+  err.classList.add("calm");
+  err.textContent = "Signed out after a quiet fifteen minutes.";
+}
+
 f.addEventListener("submit", async e => {
   e.preventDefault();
   err.textContent = "";
+  err.classList.remove("calm");
   go.disabled = true;
   go.textContent = "Checking";
   try {

@@ -14,6 +14,10 @@
  *   LOVE_ADMIN_PASSWORD    logs in as ADMIN_NAME, role "admin"
  *   LOVE_PARTNER_PASSWORD  logs in as PARTNER_NAME, role "member"
  *   LOVE_SESSION_SECRET    signs the session cookie
+ *
+ * Sessions are idle-based: the cookie lasts fifteen minutes and every
+ * deliberate action mints a new one. Leave it alone for a quarter of an hour
+ * and you are back at the door.
  */
 
 import loginHtml from "./login.html";
@@ -22,7 +26,12 @@ import loveHtml from "./love.html";
 export { Room } from "./room.js";
 
 const COOKIE = "love_session";
-const SESSION_DAYS = 30;
+
+// The session dies after this long with nothing happening. Anything you
+// deliberately do pushes the clock back, so you only get thrown out if you
+// walk away from it.
+const IDLE_MINUTES = 15;
+const IDLE_MS = IDLE_MINUTES * 60_000;
 
 /* ---------- small helpers ---------- */
 
@@ -82,7 +91,7 @@ async function makeToken(env, user) {
     enc.encode(JSON.stringify({
       name: user.name,
       role: user.role,
-      exp: Date.now() + SESSION_DAYS * 86400_000,
+      exp: Date.now() + IDLE_MS,
     }))
   );
   return `${payload}.${await sign(env.LOVE_SESSION_SECRET, payload)}`;
@@ -119,8 +128,18 @@ function setCookie(token) {
     "HttpOnly",
     "Secure",
     "SameSite=Lax",
-    `Max-Age=${SESSION_DAYS * 86400}`,
+    `Max-Age=${IDLE_MINUTES * 60}`,
   ].join("; ");
+}
+
+// Hands back a response with a brand new cookie on it, which restarts the
+// idle clock. The old token is still valid until it expires on its own, but
+// it only ever had fifteen minutes to live.
+async function refresh(response, env, session) {
+  const token = await makeToken(env, { name: session.name, role: session.role });
+  const out = new Response(response.body, response);
+  out.headers.append("set-cookie", setCookie(token));
+  return out;
 }
 
 /* ---------- login ---------- */
@@ -175,10 +194,13 @@ export default {
     }
 
     if (path === "/love/api/logout") {
+      // The page adds ?idle=1 when it signed you out for sitting still, so
+      // the door can say why rather than looking like you fat-fingered it.
+      const why = url.searchParams.get("idle") ? "?idle=1" : "";
       return new Response(null, {
         status: 302,
         headers: {
-          location: "/love",
+          location: "/love" + why,
           "set-cookie": `${COOKIE}=; Path=/love; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
         },
       });
@@ -188,13 +210,19 @@ export default {
 
     // The page itself. No session means you get the door, not the room.
     if (path === "/love") {
-      return html(session ? loveHtml : loginHtml);
+      return session ? refresh(html(loveHtml), env, session) : html(loginHtml);
     }
 
     if (!session) return json({ error: "Locked." }, 401);
 
+    // The page calls this while you are still using it. Its whole job is the
+    // fresh cookie that comes back with it.
+    if (path === "/love/api/touch") {
+      return refresh(json({ ok: true, idleMs: IDLE_MS }), env, session);
+    }
+
     if (path === "/love/api/me") {
-      return json({ user: { name: session.name, role: session.role } });
+      return refresh(json({ user: { name: session.name, role: session.role } }), env, session);
     }
 
     // Live game socket. Both players land in the same room, so they see
