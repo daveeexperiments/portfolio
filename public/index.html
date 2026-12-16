@@ -73,7 +73,7 @@ h1 .flask{color:var(--accent)}
     <h1>Davee Experiments<span class="flask">.</span></h1>
 
     <p class="statement">I build games and the tools that make them. This site is the bench I work on, not a portfolio.
-      <span class="dim">Every project here is filed as an experiment with a question attached. Some ship. Some don't. Both get written up.</span></p>
+      <span class="dim">Every personal project here is filed as an experiment with a question attached. Some ship. Some don't. Both get written up.</span></p>
 
     <div class="readout" id="readout"></div>
 
@@ -93,6 +93,11 @@ h1 .flask{color:var(--accent)}
     <div class="strip">
       <h2>Currently running</h2>
       <ol id="running"></ol>
+    </div>
+
+    <div class="strip">
+      <h2>At the studio</h2>
+      <ol id="studio"></ol>
     </div>
   </main>
 
@@ -130,6 +135,12 @@ $("#running").innerHTML = running.length
       <span class="live">live</span>
     </li>`).join("")
   : `<li><span class="id">Nothing on the bench right now.</span></li>`;
+
+// Studio games are listed apart and never counted as experiments.
+$("#studio").innerHTML = STUDIO_WORK.map(w => `<li>
+      <span class="name">${esc(w.title)}</span>
+      <span class="id">${esc(w.role)}, ${esc(w.studio)}</span>
+    </li>`).join("");
 </script>
 
 </body>

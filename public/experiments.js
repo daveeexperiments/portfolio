@@ -29,16 +29,25 @@ const EXPERIMENTS = [
     link:"https://linhbee.itch.io/mushrealm"
   },
   {
-    id:"EXP-003", title:"Legends of Orisha: Blood and Water", category:"games", status:"running", date:"2027",
-    question:"What does a Yoruba-myth action-adventure feel like in UE5?",
-    blurb:"Dimension11's flagship. Third-person action-adventure rooted in Yoruba mythology, built with ID@Xbox.",
-    tags:["Unreal Engine 5","C++","GAS"], link:""
-  },
-  {
-    id:"EXP-004", title:"Reset Protocol", category:"itch", status:"shipped", date:"2026-11",
+    id:"EXP-003", title:"Reset Protocol", category:"itch", status:"shipped", date:"2026-11",
     question:"What does social deduction feel like when the controller is a bomb you pass around?",
     blurb:"Party game for four to eight players, played on a ball-shaped physical bomb. Everyone solves the same puzzle in turn, but one of you is secretly making an extra move. Built with Fardoush Hassan at the REPLAY master's in Lisbon.",
     tags:["Alt controller","Physical game","Social deduction","Hardware"],
     link:"https://davee-ola.itch.io/reset-protocol"
+  }
+];
+
+/* ===== Studio work. Not experiments. =====
+   Games made by a studio, with a full team. They are shown in their own
+   section and never counted with the experiments above.
+
+   role: what David does on it                                  */
+
+const STUDIO_WORK = [
+  {
+    title:"Legends of Orisha: Blood and Water", studio:"Dimension11 Studios",
+    role:"Lead Gameplay Programmer", state:"In development",
+    blurb:"A third-person action-adventure rooted in Yoruba mythology, built in Unreal Engine 5 as part of ID@Xbox.",
+    tags:["Unreal Engine 5","C++","GAS"], link:""
   }
 ];

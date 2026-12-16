@@ -52,6 +52,20 @@ header.bench .lede{max-width:60ch;margin:0;color:var(--muted);font-size:17px}
 .slot{border:1.5px dashed var(--line);border-radius:4px;padding:22px 18px;display:flex;flex-direction:column;gap:6px;justify-content:center;color:var(--muted);min-height:180px}
 .slot strong{font-family:var(--display);font-size:20px;color:var(--ink)}
 .slot code{font-family:var(--mono);font-size:12px}
+
+/* studio work: one wide row, solid accent edge, so it never reads as a card in the rack */
+.studio{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:28px;margin-top:12px}
+.studio h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,4.4vw,36px);line-height:1;letter-spacing:-.02em;margin:0}
+.studio .lede{max-width:60ch;margin:0;color:var(--muted);font-size:16px}
+.job{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:20px 32px;padding:20px 22px;
+  background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:4px}
+@media (max-width:700px){.job{grid-template-columns:1fr}}
+.job h3{font-family:var(--display);font-weight:800;font-size:25px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+.job p{margin:0 0 10px;color:var(--muted);font-size:15px;max-width:60ch}
+.job dl{margin:0;display:grid;gap:10px;align-content:start}
+.job dt{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.job dd{margin:0;font-weight:500}
+.job a{color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
@@ -69,7 +83,7 @@ header.bench .lede{max-width:60ch;margin:0;color:var(--muted);font-size:17px}
 
   <header class="bench">
     <h1>The lab</h1>
-    <p class="lede">Everything on the bench, filed by shelf. Each card carries the question the experiment is testing.</p>
+    <p class="lede">My own experiments, made with friends and volunteers. Each card carries the question it is testing.</p>
     <div class="bench-stats" id="stats"></div>
   </header>
 
@@ -79,6 +93,12 @@ header.bench .lede{max-width:60ch;margin:0;color:var(--muted);font-size:17px}
   </div>
 
   <main class="rack" id="rack" aria-live="polite"></main>
+
+  <section class="studio" aria-labelledby="studio-h">
+    <h2 id="studio-h">Studio work</h2>
+    <p class="lede">Not an experiment. This is a game I'm developing as part of a studio team.</p>
+    <div id="studio"></div>
+  </section>
 
   <footer>
     <span>David Olamide · Dimension11 Studios · Lisbon / Lagos</span>
@@ -148,6 +168,20 @@ function render(){
   $("#rack").innerHTML = html;
 }
 
+$("#studio").innerHTML = STUDIO_WORK.map(w => `<article class="job">
+    <div>
+      <h3>${esc(w.title)}</h3>
+      <p>${esc(w.blurb)}</p>
+      <div class="tags">${w.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      ${w.link?`<p><a href="${esc(w.link)}" target="_blank" rel="noopener">Visit the game →</a></p>`:""}
+    </div>
+    <dl>
+      <div><dt>Studio</dt><dd>${esc(w.studio)}</dd></div>
+      <div><dt>My role</dt><dd>${esc(w.role)}</dd></div>
+      <div><dt>Status</dt><dd>${esc(w.state)}</dd></div>
+    </dl>
+  </article>`).join("");
+
 $("#chips").addEventListener("click", ev=>{
   const b = ev.target.closest(".chip"); if(!b) return;
   active = b.dataset.k;
@@ -156,7 +190,7 @@ $("#chips").addEventListener("click", ev=>{
 });
 $("#q").addEventListener("input", render);
 
-$("#updated").textContent = "Index updated Nov 2026";
+$("#updated").textContent = "Index updated Dec 2026";
 renderStats(); renderChips(); render();
 </script>
 

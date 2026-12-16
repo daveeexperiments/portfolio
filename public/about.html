@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>About — Davee Experiments</title>
-<meta name="description" content="David Olamide, game developer. Unreal Engine, Godot, browser games and paper prototypes.">
+<meta name="description" content="David Olamide, Lead Gameplay Programmer at Dimension11 Studios. Personal experiments in gameplay and engineering, made with friends and volunteers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -22,6 +22,10 @@
 .prose a{font-weight:500}
 .prose .note{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:left;
   border-left:2px solid var(--line);padding-left:12px}
+.projects{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.projects li{padding:12px 16px;font-size:15px;line-height:1.55;color:var(--muted);border-bottom:1px solid var(--line)}
+.projects li:last-child{border-bottom:0}
+.projects strong{display:block;color:var(--ink);font-size:16px}
 
 .aside{display:flex;flex-direction:column;gap:20px;position:sticky;top:24px}
 @media (max-width:820px){.aside{position:static}}
@@ -60,29 +64,37 @@
     <div class="prose">
       <h1>Hi! I am David, aka Davee.</h1>
 
-      <p>I'm a game developer. C++ and the Gameplay Ability System for Unreal Engine 5, GDScript for Godot,
-        TypeScript for browser games, and plain paper for card games. The engine changes. The questions
-        mostly don't.</p>
+      <p>I'm the <strong>Lead Gameplay Programmer</strong> at <strong>Dimension11 Studios</strong>, working in
+        C++ and the Gameplay Ability System for Unreal Engine 5. On my own, I experiment with gameplay and
+        engineering projects, together with friends and volunteers.</p>
 
       <p>Most of what I enjoy is the part underneath the game. Movement that feels right. Tools that let a
         designer work without opening code. The small systems nobody notices until they're missing.</p>
 
-      <h2>Games!</h2>
+      <h2>At the studio</h2>
 
-      <p>My time splits between studio work and the things I build on my own bench.</p>
+      <p><em>Legends of Orisha: Blood and Water</em> is a third-person action-adventure rooted in Yoruba
+        mythology, built in Unreal Engine 5 as part of ID@Xbox. I'm developing it with the team at
+        Dimension11 Studios, where I lead the gameplay programming.</p>
 
-      <p>At <strong>Dimension11 Studios</strong> I work on <em>Legends of Orisha: Blood and Water</em>, a
-        third-person action-adventure rooted in Yoruba mythology, built in Unreal Engine 5 as part of ID@Xbox.</p>
+      <p class="note">This one is a studio game, not a personal experiment.</p>
 
-      <p>On my own, I'm building a <strong>slingshot ball platformer</strong>. You fling a ball up a vertical
-        climb and swap its material mid-flight, squishy or rocky, which decides what you bounce off and what
-        you smash through.</p>
+      <h2>On my own bench</h2>
 
-      <p>Not everything runs on a screen. <strong>Mushrealm</strong> is a tabletop card game about Trees,
-        Beasts and Mushrooms. <strong>Reset Protocol</strong> is a party game played on a ball-shaped
-        physical bomb we built, where one player at the table is secretly not who they say they are.</p>
+      <p>Outside the studio I try out ideas: gameplay prototypes, engineering projects, card games and the odd
+        piece of hardware. I build them with friends and volunteers, in whatever fits the idea, from Godot
+        and TypeScript to plain paper. Some of them:</p>
 
-      <p>All of it gets filed in <a href="/lab">the lab</a>, with the question each one is testing attached.</p>
+      <ul class="projects">
+        <li><strong>Slingshot Ball Platformer</strong> Fling a ball up a vertical climb and swap its material
+          mid-flight. Squishy or rocky decides what you bounce off and what you smash through.</li>
+        <li><strong>Mushrealm</strong> A tabletop card game about Trees, Beasts and Mushrooms sharing a
+          struggling forest.</li>
+        <li><strong>Reset Protocol</strong> A party game played on a ball-shaped physical bomb, where one
+          player at the table is secretly not who they say they are.</li>
+      </ul>
+
+      <p>All of these are filed in <a href="/lab">the lab</a>, with the question each one is testing attached.</p>
     </div>
 
     <aside class="aside">
