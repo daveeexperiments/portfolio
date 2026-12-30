@@ -119,6 +119,25 @@ textarea{resize:vertical;min-height:70px}
 .secretbox{font-family:var(--mono);font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
 .secretbox b{color:var(--accent)}
 .hidden{display:none !important}
+.chphrase{font-family:var(--display);font-weight:800;font-size:clamp(26px,6vw,44px);
+  line-height:1.15;letter-spacing:-.02em;text-align:center;margin:14px 0 10px;
+  min-height:1.2em;overflow-wrap:break-word}
+.chphrase.waiting{font-family:var(--mono);font-weight:400;font-size:28px;
+  letter-spacing:.3em;color:var(--muted)}
+.lastround{font-family:var(--mono);font-size:12.5px;text-align:center;margin:2px 0 12px;
+  padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.lastround .good{color:var(--accent)}
+.lastround .bad{color:var(--muted)}
+.tally{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.tally .side{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.tally h4{margin:0 0 10px;font-family:var(--display);font-size:17px;display:flex;
+  align-items:center;justify-content:space-between;gap:10px}
+.tally .score{font-family:var(--mono);font-size:22px;color:var(--accent)}
+.tally .blk{margin-top:9px}
+.tally .blk>span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted)}
+.tally ul{margin:4px 0 0;padding-left:17px;font-size:14px;line-height:1.5}
+.tally .none{font-size:14px;color:var(--muted);margin:4px 0 0}
 .idlewarn{font-family:var(--mono);font-size:12.5px;text-align:center;margin:10px 0 0;
   padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
   color:var(--muted)}
@@ -227,6 +246,7 @@ textarea{resize:vertical;min-height:70px}
     <button class="tile" data-game="guess"><em>Hunt</em><strong>Guess the number</strong><span>Ask anything. Guess when you dare.</span></button>
     <button class="tile" data-game="race"><em>Race</em><strong>First one done</strong><span>Same task, both at once. Fastest wins.</span></button>
     <button class="tile" data-game="truth"><em>Tell</em><strong>Truth round</strong><span>Five questions, on the clock, then swap.</span></button>
+    <button class="tile" data-game="charade"><em>Act</em><strong>Charades</strong><span>Describe it before the clock runs out.</span></button>
   </main>
 
   <!-- WHEEL -->
@@ -367,6 +387,57 @@ textarea{resize:vertical;min-height:70px}
     <div class="msg" id="trmsg"></div>
   </section>
 
+  <section class="stage hidden" id="stage-charade">
+    <div class="bar"><h2>Charades</h2><button class="back" data-back>← Back</button></div>
+
+    <div id="chSetup" class="setup">
+      <div class="spinpick" id="chMode"></div>
+      <div class="spinpick" id="chTheme"></div>
+
+      <div id="chOwn" class="hidden">
+        <div class="draftlist" id="chDraft"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="chAdd" type="button">Add another</button>
+        </div>
+      </div>
+
+      <div class="turn" id="chnote"></div>
+      <div class="spinpick" id="chLimit"></div>
+      <div class="spinpick" id="firstCharade"></div>
+      <div class="row"><button class="btn" id="chstart" type="button">Start the game</button></div>
+    </div>
+
+    <div id="chReady" class="hidden">
+      <div class="lastround hidden" id="chlast"></div>
+      <div class="turn" id="chreadynote"></div>
+      <div class="turn" id="chcount"></div>
+      <div class="row"><button class="btn" id="chgo" type="button">Start the timer</button></div>
+      <div class="row" style="margin-top:4px">
+        <button class="btn ghost" id="chend" type="button">End the game</button>
+      </div>
+    </div>
+
+    <div id="chLive" class="hidden">
+      <div class="clock" id="chclock">0:00</div>
+      <div class="chphrase" id="chphrase"></div>
+      <div class="turn" id="chlivenote"></div>
+      <div class="row" id="chteller">
+        <button class="btn" id="chgot" type="button">They got it</button>
+        <button class="btn ghost" id="chskip" type="button">Skip this one</button>
+      </div>
+    </div>
+
+    <div id="chOver" class="hidden">
+      <div class="turn" id="chdone"></div>
+      <div class="tally" id="chtally"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="chreset" type="button">Another game</button>
+      </div>
+    </div>
+
+    <div class="msg" id="chmsg"></div>
+  </section>
+
   <footer>
     <span>Just us &hearts;</span>
     <span>Live only, nothing stored</span>
@@ -503,7 +574,7 @@ function setPresence() {
 
 function show(game) {
   $("#menu").classList.toggle("hidden", !!game);
-  ["wheel","ttt","truths","guess","race","truth"].forEach(g =>
+  ["wheel","ttt","truths","guess","race","truth","charade"].forEach(g =>
     $(`#stage-${g}`).classList.toggle("hidden", g !== game));
 }
 
@@ -516,6 +587,7 @@ function render() {
   if (state.active === "guess") renderGuess();
   if (state.active === "race") renderRace();
   if (state.active === "truth") renderTruth();
+  if (state.active === "charade") renderCharade();
 }
 
 /* ---------- who goes first ---------- */
@@ -1188,6 +1260,190 @@ function renderTruthClock() {
   }
 }
 
+/* ---------- charades ---------- */
+
+const CH_THEMES = [
+  ["mixed", "A bit of everything"], ["everyday", "Everyday things"],
+  ["outandabout", "Out and about"], ["ustwo", "Us two"],
+  ["animals", "Animals"], ["jobs", "Jobs"],
+];
+const CH_LIMITS = [[30, "30 sec"], [60, "1 min"], [120, "2 min"], [180, "3 min"]];
+
+let chDraftLen = -1;
+let chTimeupFor = 0;
+
+function renderCharade() {
+  const c = state.charade;
+  $("#chSetup").classList.toggle("hidden", c.phase !== "setup");
+  $("#chReady").classList.toggle("hidden", c.phase !== "ready");
+  $("#chLive").classList.toggle("hidden", c.phase !== "live");
+  $("#chOver").classList.toggle("hidden", c.phase !== "over");
+
+  if (c.phase === "setup") renderCharadeSetup();
+  if (c.phase === "ready") renderCharadeReady();
+  if (c.phase === "live") renderCharadeLive();
+  if (c.phase === "over") renderCharadeTally();
+}
+
+function renderCharadeSetup() {
+  const c = state.charade;
+
+  $("#chMode").innerHTML = '<span>Phrases</span>' +
+    [["auto", "Pick for us"], ["own", "We write them"]].map(([v, l]) =>
+      '<button data-chmode="' + v + '" aria-pressed="' + (c.mode === v) + '">' + l + '</button>').join("");
+
+  const auto = c.mode !== "own";
+  $("#chTheme").classList.toggle("hidden", !auto);
+  $("#chOwn").classList.toggle("hidden", auto);
+
+  if (auto) {
+    $("#chTheme").innerHTML = '<span>About</span>' + CH_THEMES.map(([v, l]) =>
+      '<button data-chtheme="' + v + '" aria-pressed="' + (c.theme === v) + '">' + l + '</button>').join("");
+  } else {
+    // Same trick as the truth round: rebuild only when a line comes or goes,
+    // otherwise patch the one that changed so nobody loses their cursor.
+    if (c.draft.length !== chDraftLen) {
+      chDraftLen = c.draft.length;
+      buildChDraft();
+    } else if (c.draftBy && c.draftBy.cid !== CID) {
+      const box = $("#cp" + c.draftBy.index);
+      if (box && box.value !== c.draft[c.draftBy.index]) box.value = c.draft[c.draftBy.index];
+    }
+    $("#chAdd").disabled = c.draft.length >= 20;
+  }
+
+  $("#chnote").textContent = auto
+    ? "One of you describes, the other guesses. No saying the words themselves."
+    : "Up to twenty, typed into the same list. You'll both have read them, so it's "
+      + "more about describing them well than keeping them secret.";
+
+  $("#chLimit").innerHTML = '<span>How long?</span>' + CH_LIMITS.map(([v, l]) =>
+    '<button data-chlimit="' + v + '" aria-pressed="' + (c.limit === v) + '">' + l + '</button>').join("");
+
+  renderStarter("#firstCharade", "charade", "Who describes first?");
+}
+
+function renderCharadeReady() {
+  const c = state.charade;
+  const mine = c.teller === me;
+
+  const last = $("#chlast");
+  last.classList.toggle("hidden", !c.lastRound);
+  if (c.lastRound) {
+    const r = c.lastRound;
+    last.innerHTML = r.how === "got"
+      ? '<span class="good">' + esc(r.by) + ' got &ldquo;' + esc(r.phrase) + '&rdquo; through.</span>'
+      : '<span class="bad">Time ran out on &ldquo;' + esc(r.phrase) + '&rdquo;.</span>';
+  }
+
+  $("#chreadynote").textContent = mine
+    ? "You're up. Start the timer when you're ready."
+    : (c.teller || "They") + " is up. Waiting for them to start the timer.";
+  $("#chgo").classList.toggle("hidden", !mine);
+  $("#chcount").textContent = c.left === 1
+    ? "One phrase left."
+    : c.left + " phrases left.";
+}
+
+function renderCharadeLive() {
+  const c = state.charade;
+  const mine = c.teller === me;
+  const ph = $("#chphrase");
+
+  ph.classList.toggle("waiting", !mine);
+  ph.textContent = mine ? c.phrase : "• • •";
+  $("#chlivenote").textContent = mine
+    ? "Describe it. Don't use any of the words."
+    : (c.teller || "They") + " is describing. Say your guesses out loud.";
+  $("#chteller").classList.toggle("hidden", !mine);
+  renderCharadeClock();
+}
+
+function renderCharadeClock() {
+  const c = state.charade;
+  if (c.phase !== "live" || !c.endsAt) return;
+  const left = Math.max(0, Math.ceil((c.endsAt - Date.now()) / 1000));
+  const el = $("#chclock");
+  el.textContent = Math.floor(left / 60) + ":" + pad2(left % 60);
+  el.classList.toggle("low", left <= 10);
+  // Both pages say so; the server takes the first and checks its own clock.
+  // Tagged with the turn, so one turn can only be called once from here.
+  if (left === 0 && chTimeupFor !== c.startAt) {
+    chTimeupFor = c.startAt;
+    send("charade:timeup");
+  }
+}
+
+function renderCharadeTally() {
+  const c = state.charade;
+  const best = Math.max(...state.roster.map(p => (c.got[p] || []).length));
+  const drawn = state.roster.every(p => (c.got[p] || []).length === best);
+  $("#chdone").textContent = c.turns === 0
+    ? "Called off before anyone had a go."
+    : drawn ? "Dead even." :
+      state.roster.find(p => (c.got[p] || []).length === best) + " got the most through.";
+
+  const block = (label, items) => items.length
+    ? '<div class="blk"><span>' + label + '</span><ul>' +
+      items.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></div>'
+    : "";
+
+  $("#chtally").innerHTML = state.roster.map(p => {
+    const got = c.got[p] || [], missed = c.missed[p] || [], skipped = c.skipped[p] || [];
+    const body = block("Got through", got) + block("Ran out of time", missed)
+      + block("Skipped", skipped);
+    return '<div class="side"><h4>' + esc(p) + '<span class="score">' + got.length + '</span></h4>' +
+      (body || '<p class="none">Never had a turn.</p>') + '</div>';
+  }).join("");
+}
+
+function buildChDraft() {
+  const c = state.charade;
+  $("#chDraft").innerHTML = c.draft.map((p, i) =>
+    '<div class="draftrow"><span class="n">' + pad2(i + 1) + '</span>' +
+    '<input id="cp' + i + '" data-i="' + i + '" type="text" maxlength="120" ' +
+    'placeholder="Something to act out" value="' + esc(p) + '">' +
+    (c.draft.length > 1 ? '<button class="x" data-chdrop="' + i + '" aria-label="Take it out">×</button>' : "") +
+    '</div>').join("");
+}
+
+const pushChDraft = throttle(a => send("charade:draft", a), 150);
+$("#chDraft").addEventListener("input", ev => {
+  const box = ev.target.closest("input[data-i]");
+  if (box) pushChDraft({ index: Number(box.dataset.i), text: box.value });
+});
+$("#chDraft").addEventListener("click", ev => {
+  const x = ev.target.closest("[data-chdrop]");
+  if (x) send("charade:draftRemove", { index: Number(x.dataset.chdrop) });
+});
+$("#chAdd").addEventListener("click", () => send("charade:draftAdd"));
+$("#chMode").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-chmode]");
+  if (b) send("charade:mode", { mode: b.dataset.chmode });
+});
+$("#chTheme").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-chtheme]");
+  if (b) send("charade:theme", { theme: b.dataset.chtheme });
+});
+$("#chLimit").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-chlimit]");
+  if (b) send("charade:limit", { limit: Number(b.dataset.chlimit) });
+});
+
+$("#chstart").addEventListener("click", () => {
+  // Throttling holds back the last keystroke, so push the lot before starting.
+  if (state.charade.mode === "own") {
+    $("#chDraft input[data-i]").forEach(box =>
+      send("charade:draft", { index: Number(box.dataset.i), text: box.value }));
+  }
+  send("charade:start");
+});
+$("#chgo").addEventListener("click", () => send("charade:go"));
+$("#chgot").addEventListener("click", () => send("charade:got"));
+$("#chskip").addEventListener("click", () => send("charade:skip"));
+$("#chend").addEventListener("click", () => send("charade:end"));
+$("#chreset").addEventListener("click", () => send("charade:reset"));
+
 function buildCompare() {
   const t = state.truth;
   $("#trdone").textContent = "Both in. Here's what you each put.";
@@ -1219,6 +1475,7 @@ setInterval(() => {
   if (!state) return;   // nothing has arrived down the socket yet
   if (state.active === "race") { updateArena(); renderRaceStatus(); }
   if (state.active === "truth") renderTruthClock();
+  if (state.active === "charade") renderCharadeClock();
 }, 100);
 
 /* ---------- navigation ---------- */

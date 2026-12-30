@@ -92,6 +92,50 @@ const DECKS = {
   ],
 };
 const THEMES = ["mixed", "romance", "friendship", "future", "playful", "deep"];
+// Charades. Things you can describe out loud without saying the words, which
+// is why these are little scenes rather than one-word nouns.
+const CHARADE_DECKS = {
+  everyday: [
+    "making a cup of tea", "ironing a shirt", "doing the washing up",
+    "hanging out the laundry", "changing a lightbulb", "unblocking a sink",
+    "taking out the bins", "folding a fitted sheet", "defrosting the freezer",
+    "putting together flat-pack furniture",
+  ],
+  outandabout: [
+    "missing the last bus", "queuing at the airport", "haggling in a market",
+    "getting caught in the rain", "parallel parking", "losing your keys",
+    "being stuck in a lift", "asking a stranger for directions",
+    "a power cut in the evening", "a first date going badly",
+  ],
+  ustwo: [
+    "a long phone call before bed", "planning a trip neither of you books",
+    "arguing about what to watch", "sharing one umbrella",
+    "cooking together in a small kitchen", "falling asleep on a video call",
+    "taking far too many photos", "waiting at arrivals",
+    "writing a card at the last minute", "splitting the last slice",
+  ],
+  animals: [
+    "a cat knocking something off a table", "a dog chasing its tail",
+    "a penguin on ice", "a snake in the grass", "a monkey stealing fruit",
+    "an elephant having a bath", "a frog catching a fly",
+    "a horse refusing a jump", "a chicken crossing the road",
+    "a bear waking up from winter",
+  ],
+  jobs: [
+    "a traffic warden", "a dentist", "a magician whose trick fails",
+    "a referee", "a hairdresser", "a chef in a rush", "a librarian",
+    "a lifeguard", "a tour guide", "a plumber under a sink",
+  ],
+};
+const CHARADE_THEMES = ["mixed", "everyday", "outandabout", "ustwo", "animals", "jobs"];
+const charadeDeckFor = theme =>
+  theme === "mixed"
+    ? Object.values(CHARADE_DECKS).flat()
+    : (CHARADE_DECKS[theme] || CHARADE_DECKS.everyday);
+
+const CHARADE_LIMITS = [30, 60, 120, 180];
+const CHARADE_MAX_OWN = 20;
+
 const deckFor = theme =>
   theme === "mixed" ? Object.values(DECKS).flat() : (DECKS[theme] || DECKS.romance);
 const LINES = [
@@ -116,6 +160,21 @@ function freshGames() {
       draftBy: null,           // which tab touched which line, for live typing
       startAt: 0, questions: [], answers: {}, locked: {},
     },
+    charade: {
+      phase: "setup",          // setup | ready | live | over
+      mode: "auto",            // our deck, or phrases you write yourselves
+      theme: "mixed",
+      limit: 60,               // seconds on the clock, per turn
+      draft: ["", "", ""],     // your own phrases, typed together
+      draftBy: null,           // which tab touched which line, for live typing
+      teller: null,            // whose turn it is to describe
+      startAt: 0, endsAt: 0,
+      phrase: "",              // never leaves the server for anyone but the teller
+      pool: [],                // what's left to deal, also kept back
+      got: {}, missed: {}, skipped: {},
+      lastRound: null,         // how the turn just gone ended, shown to both
+      turns: 0,
+    },
   };
 }
 
@@ -135,7 +194,7 @@ export class Room {
     this.sockets = new Map();   // ws -> { name, cid }
     this.active = null;         // which game is on the table
     this.games = freshGames();
-    this.starters = { ttt: null, truths: null, guess: null };
+    this.starters = { ttt: null, truths: null, guess: null, charade: null };
   }
 
   // Both of them, always, whether or not they are currently connected.
@@ -243,6 +302,8 @@ export class Room {
     if (this.inProgress("guess")) return true;
     if (g.race && g.race.startAt && !g.race.winner) return true;
     if (g.truth.phase === "writing") return true;
+    // Ready counts too: somebody is sitting there about to press start.
+    if (g.charade.phase === "live" || g.charade.phase === "ready") return true;
     return false;
   }
 
@@ -252,7 +313,50 @@ export class Room {
     if (game === "ttt") return g.ttt.board.some(Boolean) && !g.ttt.winner && !g.ttt.draw;
     if (game === "truths") return !!g.truths.statements && !g.truths.revealed;
     if (game === "guess") return g.guess.secret !== null && !g.guess.over;
+    if (game === "charade") return g.charade.phase !== "setup";
     return false;
+  }
+
+  /* ---------- charades ---------- */
+
+  // Takes the next phrase off the pile. Running dry is how a game ends, so
+  // there is always a tally at the finish rather than an endless loop.
+  dealPhrase() {
+    const c = this.games.charade;
+    if (!c.pool.length) {
+      c.phrase = "";
+      this.endCharade();
+      return false;
+    }
+    c.phrase = c.pool.shift();
+    return true;
+  }
+
+  endCharade() {
+    const c = this.games.charade;
+    c.phase = "over";
+    c.phrase = "";
+    c.startAt = 0;
+    c.endsAt = 0;
+    // Next game opens with whoever didn't open this one.
+    this.flip("charade");
+  }
+
+  // The turn is over either way. Record it, hand over, and wait for the next
+  // person to press start themselves.
+  passCharade(how) {
+    const c = this.games.charade;
+    const bucket = how === "got" ? c.got : c.missed;
+    if (!bucket[c.teller]) bucket[c.teller] = [];
+    bucket[c.teller].push(c.phrase);
+    c.lastRound = { how, by: c.teller, phrase: c.phrase };
+    c.turns++;
+    c.phrase = "";
+    c.startAt = 0;
+    c.endsAt = 0;
+    c.teller = this.other(c.teller);
+    c.phase = "ready";
+    if (!c.pool.length) this.endCharade();
   }
 
   stateFor(name, cid) {
@@ -270,8 +374,21 @@ export class Room {
         ttt: this.inProgress("ttt"),
         truths: this.inProgress("truths"),
         guess: this.inProgress("guess"),
+        charade: this.inProgress("charade"),
       },
       wheel: g.wheel,
+      charade: {
+        phase: g.charade.phase, mode: g.charade.mode, theme: g.charade.theme,
+        limit: g.charade.limit, draft: g.charade.draft, draftBy: g.charade.draftBy,
+        teller: g.charade.teller, startAt: g.charade.startAt, endsAt: g.charade.endsAt,
+        turns: g.charade.turns, lastRound: g.charade.lastRound,
+        got: g.charade.got, missed: g.charade.missed, skipped: g.charade.skipped,
+        // The whole point of the game. Only whoever is describing it gets the
+        // phrase; the guesser's page is never sent it, so there is nothing to
+        // find by poking around. The rest of the pile stays here too.
+        phrase: g.charade.teller === name ? g.charade.phrase : "",
+        left: g.charade.pool.length,
+      },
       ttt: g.ttt,
       truths: {
         writer: g.truths.writer,
@@ -457,7 +574,7 @@ export class Room {
       case "starter": {
         // Choose who goes first. Only before the round is under way.
         const game = String(msg.game);
-        if (!["ttt", "truths", "guess"].includes(game)) return;
+        if (!["ttt", "truths", "guess", "charade"].includes(game)) return;
         if (this.inProgress(game)) throw new Error("Too late, you're mid-game.");
         const pick = String(msg.name);
         if (!this.roster().includes(pick)) return;
@@ -465,6 +582,8 @@ export class Room {
         if (game === "ttt") this.startTtt();
         if (game === "truths") this.startTruths(g.truths.lastResult);
         if (game === "guess") this.startGuess();
+        // Charades needs no setup here: the first turn is handed out when the
+        // game starts, and from then on it passes by itself.
         return this.broadcast();
       }
 
@@ -768,6 +887,135 @@ export class Room {
         const timeUp = Date.now() > t.startAt + t.limit * 1000;
         // Both hands down, or the clock ran out. Either way, open them up.
         if (timeUp || this.roster().every(p => t.locked[p])) t.phase = "done";
+        return this.broadcast();
+      }
+
+      case "charade:mode": {
+        const c = g.charade;
+        if (c.phase !== "setup") return;
+        c.mode = msg.mode === "own" ? "own" : "auto";
+        return this.broadcast();
+      }
+
+      case "charade:theme": {
+        const c = g.charade;
+        if (c.phase !== "setup") return;
+        if (CHARADE_THEMES.includes(msg.theme)) c.theme = msg.theme;
+        return this.broadcast();
+      }
+
+      case "charade:limit": {
+        const c = g.charade;
+        if (c.phase !== "setup") return;
+        const limit = Number(msg.limit);
+        if (CHARADE_LIMITS.includes(limit)) c.limit = limit;
+        return this.broadcast();
+      }
+
+      case "charade:draft": {
+        const c = g.charade;
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || i < 0 || i >= c.draft.length) return;
+        c.draft[i] = String(msg.text || "").slice(0, 120);
+        c.draftBy = { index: i, cid };
+        return this.broadcast();
+      }
+
+      case "charade:draftAdd": {
+        const c = g.charade;
+        if (c.draft.length >= CHARADE_MAX_OWN) throw new Error("Twenty is plenty.");
+        c.draft.push("");
+        c.draftBy = null;
+        return this.broadcast();
+      }
+
+      case "charade:draftRemove": {
+        const c = g.charade;
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || c.draft.length <= 1) return;
+        c.draft.splice(i, 1);
+        c.draftBy = null;
+        return this.broadcast();
+      }
+
+      case "charade:start": {
+        const c = g.charade;
+        if (c.phase !== "setup") return;
+        let pool;
+        if (c.mode === "own") {
+          pool = Room.shuffled(
+            [...new Set(c.draft.map(p => p.trim()).filter(Boolean))]
+          ).slice(0, CHARADE_MAX_OWN);
+          if (!pool.length) throw new Error("Write at least one phrase first.");
+        } else {
+          pool = Room.shuffled(charadeDeckFor(c.theme));
+        }
+        g.charade = {
+          ...c,
+          phase: "ready",
+          teller: this.ensureStarter("charade"),
+          startAt: 0, endsAt: 0, phrase: "", pool,
+          got: {}, missed: {}, skipped: {}, lastRound: null, turns: 0,
+        };
+        return this.broadcast();
+      }
+
+      // Every turn starts by hand. Nobody gets a phrase sprung on them while
+      // they are still reading the last one.
+      case "charade:go": {
+        const c = g.charade;
+        if (c.phase !== "ready") return;
+        if (c.teller !== name) throw new Error("Not your turn to describe.");
+        if (!this.dealPhrase()) return this.broadcast();
+        c.startAt = Date.now();
+        c.endsAt = c.startAt + c.limit * 1000;
+        c.phase = "live";
+        return this.broadcast();
+      }
+
+      case "charade:got": {
+        const c = g.charade;
+        if (c.phase !== "live") return;
+        if (c.teller !== name) throw new Error("Only the one describing can call it.");
+        this.passCharade("got");
+        return this.broadcast();
+      }
+
+      // A new phrase, but the clock keeps going. Ditching one costs you time.
+      case "charade:skip": {
+        const c = g.charade;
+        if (c.phase !== "live") return;
+        if (c.teller !== name) throw new Error("Only the one describing can skip.");
+        if (!c.skipped[name]) c.skipped[name] = [];
+        c.skipped[name].push(c.phrase);
+        this.dealPhrase();   // may empty the pile, which ends the game
+        return this.broadcast();
+      }
+
+      // The page says the clock is up. Checked here, because a page could say
+      // it at any time and the clock is the server's, not the page's.
+      case "charade:timeup": {
+        const c = g.charade;
+        if (c.phase !== "live" || !c.endsAt) return;
+        if (Date.now() < c.endsAt - 500) return;
+        this.passCharade("missed");
+        return this.broadcast();
+      }
+
+      case "charade:end": {
+        const c = g.charade;
+        if (c.phase === "setup" || c.phase === "over") return;
+        this.endCharade();
+        return this.broadcast();
+      }
+
+      case "charade:reset": {
+        // Back to the setup screen, holding on to what you picked last time.
+        const c = g.charade;
+        g.charade = {
+          ...freshGames().charade,
+          mode: c.mode, theme: c.theme, limit: c.limit, draft: c.draft,
+        };
         return this.broadcast();
       }
 
